@@ -198,6 +198,31 @@ input,select{font:inherit;color:inherit}
 .find:focus{outline:none;border-color:var(--brand)}
 /* .opt — flex, поэтому одного атрибута hidden ему мало. */
 .opt[hidden],.more[hidden],.none[hidden]{display:none}
+
+/* Строка пункта в новом виде (ОТБОР_НОВОЕ.галочка): галочка и рядом одна
+   кнопка — «−» (исключить / вернуть) или «только» у выбранного жанра.
+   «−» не display:none, а visibility: место под неё занято всегда, и
+   число не прыгает, когда она появляется на наведении. */
+.opt-row{display:flex;align-items:center;gap:2px}
+.opt-row[hidden]{display:none}
+.opt-row .opt{flex:1;min-width:0}
+.opt-row .opt.only .lb::after{display:none}
+.opt-x{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;
+  font:600 15px/1 var(--b);color:var(--faint);visibility:hidden;touch-action:manipulation}
+.opt-row:hover .opt-x,.opt-row:focus-within .opt-x,.opt-x[aria-pressed="true"]{visibility:visible}
+.opt-x:hover{background:var(--card-2);color:var(--ink)}
+.opt-x[aria-pressed="true"]{color:var(--t-krin)}
+.opt-only{flex:none;margin-left:4px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;
+  font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);touch-action:manipulation}
+.opt-only:hover{color:var(--ink);border-color:var(--dim)}
+.opt-only[aria-pressed="true"]{color:var(--brand-hi);border-color:currentColor}
+/* Наведения на сенсорном экране нет — «−» там видна всегда, бледной,
+   и шире: в неё попадают пальцем. */
+@media(hover:none){
+  .opt-x{visibility:visible;opacity:.55;width:34px;height:30px}
+  .opt-x[aria-pressed="true"]{opacity:1}
+  .opt-only{padding:5px 8px}
+}
 .none{color:var(--faint);font-size:13px;padding:4px 2px;font-style:italic}
 
 .more{align-self:flex-start;margin-top:3px;padding:3px 2px;
@@ -276,6 +301,15 @@ select option{background:var(--card-2);color:var(--ink)}
 .chip button:hover{background:#4A4A52;color:#fff}
 .chip button svg{width:9px;height:9px}
 .chip.reset{color:var(--brand-hi);padding:4px 11px}
+/* Связка между плашками одной группы: «+» или «или». */
+.chip-sep{margin:0 -3px;font-size:12px;color:var(--faint)}
+
+/* «все сразу / любой» над жанрами и тэгами — две половинки одной плашки. */
+.mode-sw{display:flex;margin:0 0 6px;padding:2px;border-radius:7px;background:var(--card-2)}
+.mode-sw button{flex:1;padding:3px 6px;border-radius:5px;font-size:12px;color:var(--dim)}
+.mode-sw button:hover{color:var(--ink)}
+.mode-sw button[aria-pressed="true"]{background:var(--bg);color:var(--ink)}
+@media(hover:none){.mode-sw button{padding:7px 6px;font-size:13px}}
 .chip.reset:hover{background:#4A4A52}
 
 .h1{margin:0;font-family:var(--d);font-weight:800;color:var(--brand-hi);
@@ -552,6 +586,7 @@ button.aa:hover{color:var(--brand-hi)}
    Переопределения идут ниже самих объявлений: равные по силе правила
    решает порядок в файле. */
 .ftoggle{display:none}
+.rail-bar{display:none}
 
 @media(max-width:1000px){
   .page{grid-template-columns:1fr;gap:14px}
@@ -564,6 +599,12 @@ button.aa:hover{color:var(--brand-hi)}
   .page:not(.filters-on) .ftoggle::before{content:'▼'}
   .ftoggle b{margin-left:auto;font-family:var(--m);font-size:11px;color:var(--brand-hi)}
   .ftoggle b:empty{display:none}
+  /* Низ рельса: «показать N треков» и «сбросить», липнет к низу экрана. */
+  #page .rail-bar,#meMus .rail-bar{display:flex;gap:10px;position:sticky;bottom:0;z-index:2;
+    margin:4px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:var(--card);border-top:1px solid rgba(255,255,255,.06);border-radius:0 0 var(--r) var(--r)}
+  .rail-bar .rail-show{flex:1;justify-content:center}
+  .rail-bar .rail-show b{font-weight:700}
 }
 @media(max-width:760px){
   .tb-in{flex-wrap:wrap;gap:12px}
@@ -12538,11 +12579,51 @@ const saveSp = () => { try { localStorage.setItem(SP_LS, JSON.stringify(SPC)); }
    В оценках рядом со ступенями лежат точные значения с плюсами и
    минусами — они помечены знаком «=» впереди, чтобы «хорошечно»
    (вся ступень) не спуталось с «хорошечно» (ровно, без модификатора). */
+/* ---------- выключатели отбора ----------
+   Поведение рельса после проверки «глазами новичка» (декабрь 2026).
+   Каждый пункт — отдельный выключатель: false возвращает прежнее
+   поведение, его код не удалён. Так новое можно показать заказчику и
+   откатить одной правкой, если не понравится. */
+const ОТБОР_НОВОЕ = {
+  /* Щелчок по пункту — обычная галочка: поставил — снял. Исключение —
+     кнопкой «−» справа у строки, «только этот жанр» — кнопкой «только»
+     у выбранного жанра. false — как было: второй щелчок за секунду
+     исключает, у жанра круг из четырёх щелчков. */
+  галочка: true,
+  /* На плашках между значениями одной группы — «+» (нужно всё сразу)
+     или «или» (хватит любого): «поп + рок», «Россия или США». Без них
+     плашки выглядели одинаково, а значили противоположное. */
+  связки: true,
+  /* В группе «любой из», где уже что-то выбрано, у остальных пунктов
+     «+N» — сколько треков добавится. Без этого у «США» стояло 1 175, а
+     щелчок давал 1 688: число было размером пункта, а не итогом. */
+  плюсN: true,
+  /* Тэги складываются, как жанры: «#инди + #баллада» — треки с обоими
+     (159), а не с любым из них (2 140). Тэгов у трека тоже бывает
+     несколько. false — тэги снова «любой из». */
+  тэгиВсеСразу: true,
+  /* У жанров и тэгов, когда выбрано два и больше, — переключатель «все
+     сразу / любой»: иначе «рок или метал» не собрать вовсе. По
+     умолчанию «все сразу». Выбор лежит в F.любой. */
+  любой: true,
+};
+
+/* Как складываются выбранные пункты одной группы: «все сразу» — у трека
+   должно быть каждое, иначе «любой из». Жанров и отметок у трека бывает
+   несколько сразу, поэтому они складываются; страна, год, оценка,
+   происхождение и тип у трека одни — там «все сразу» давало бы ноль. */
+const всеСразу = поле =>
+  (поле === 'genre' || поле === 'has' || (поле === 'tag' && ОТБОР_НОВОЕ.тэгиВсеСразу)) &&
+  !(ОТБОР_НОВОЕ.любой && F.любой.has(поле));
+/* Показывать ли у невыбранных пунктов группы «+N». */
+const плюсом = поле => ОТБОР_НОВОЕ.плюсN && !всеСразу(поле) && !!FC[поле] && FC[поле].да.size > 0;
+
 const F = {
   q: '', sort: 'added', dir: 'desc', page: 0, per: 60,
   tier: new Map(), myTier: new Map(), genre: new Map(), origin: new Map(),
   kind: new Map(), tag: new Map(), has: new Map(), country: new Map(),
-  release: new Map()
+  release: new Map(),
+  любой: new Set()       // группы, где выбран «любой» вместо «все сразу» (ОТБОР_НОВОЕ.любой)
 };
 /* Года эфира среди столбцов нет намеренно: отбирать архив по тому, в
    каком стриме трек разносили, оказалось незачем — важен год самой
@@ -12558,11 +12639,12 @@ const ПОЛЯ = ['tier', 'myTier', 'genre', 'origin', 'kind', 'tag', 'has', 'co
    узлы, не копии). Отбор у каталога и у «моей музыки» свой: пока на
    экране одно, отбор другого лежит в запасе. */
 let КОЛЛ = null;                       // null — каталог, 'ratings' — мои оценки, 'favs' — избранное
-const отборВзять = () => { const o = { q: F.q, sort: F.sort, dir: F.dir, page: F.page, поле: $('q') ? $('q').value : '' };
+const отборВзять = () => { const o = { q: F.q, sort: F.sort, dir: F.dir, page: F.page, поле: $('q') ? $('q').value : '', любой: new Set(F.любой) };
   ПОЛЯ.forEach(k => { o[k] = new Map(F[k]); }); return o; };
 const отборПоставить = o => { F.q = o.q; F.sort = o.sort; F.dir = o.dir; F.page = o.page;
+  F.любой.clear(); (o.любой || []).forEach(k => F.любой.add(k));
   ПОЛЯ.forEach(k => { F[k].clear(); o[k].forEach((v, key) => F[k].set(key, v)); }); };
-const отборПустой = () => { const o = { q: '', sort: 'added', dir: 'desc', page: 0, поле: '' };
+const отборПустой = () => { const o = { q: '', sort: 'added', dir: 'desc', page: 0, поле: '', любой: new Set() };
   ПОЛЯ.forEach(k => { o[k] = new Map(); }); return o; };
 let МУЗ_F = отборПустой();             // отбор «моей музыки», пока на экране каталог
 let КАТ_F = null;                      // отбор каталога, пока на экране «моя музыка»
@@ -13214,6 +13296,13 @@ function match(r, skip) {
      без фолка — всё ещё метал. */
   if (skip !== 'genre') {
     const c = FC.genre;
+    if (!всеСразу('genre')) {
+      /* «Любой из» (переключатель у группы): хватит одного выбранного
+         жанра, а у выбранного «только» — чтобы он стоял один. */
+      if (c.да.size && ![...c.да].some(g => c.только.has(g)
+          ? r.genres.length === 1 && r.genres[0] === g : r.genres.includes(g))) return false;
+      if (c.нет.size && r.genres.length === 1 && c.нет.has(r.genres[0])) return false;
+    } else {
     for (const g of c.да) if (!r.genres.includes(g)) return false;
     if (c.нет.size && r.genres.length === 1 && c.нет.has(r.genres[0])) return false;
     /* «Только этот жанр» — третий щелчок. Отсекает смешанные: у трека
@@ -13223,11 +13312,20 @@ function match(r, skip) {
     if (c.только.size &&
         (r.genres.length !== c.только.size || !r.genres.every(g => c.только.has(g))))
       return false;
+    }
   }
 
   if (skip !== 'origin' && !прошёл(FC.origin, r.origin ? [r.origin] : [])) return false;
   if (skip !== 'kind'   && !прошёл(FC.kind, r.kind ? [r.kind] : [])) return false;
-  if (skip !== 'tag'    && !прошёл(FC.tag, r.tags)) return false;
+  if (skip !== 'tag') {
+    /* Тэги «все сразу» (ОТБОР_НОВОЕ.тэгиВсеСразу): нужен каждый выбранный.
+       Исключённый тэг убирает трек, где он есть, — как и раньше. */
+    if (всеСразу('tag')) {
+      const c = FC.tag;
+      for (const t of c.да) if (!r.tags.includes(t)) return false;
+      if (c.нет.size && r.tags.some(t => c.нет.has(t))) return false;
+    } else if (!прошёл(FC.tag, r.tags)) return false;
+  }
 
   if (skip !== 'has') {
     const c = FC.has;
@@ -13342,6 +13440,8 @@ function ключиСчёта(field, r) {
        такого сочетания в архиве нет. */
     case 'genre': {
       const c = FC.genre;
+      // «Любой из»: число — сам жанр, а у невыбранных «+N» (cnt).
+      if (!всеСразу('genre')) return r.genres;
       for (const g of c.да) if (!r.genres.includes(g)) return [];
       /* Когда где-то выбрано «только этот жанр», число обязано
          считать по тому же правилу. Иначе у соседних пунктов
@@ -13354,22 +13454,55 @@ function ключиСчёта(field, r) {
     }
     case 'origin':  return [r.origin];
     case 'kind':    return [r.kind];
-    case 'tag':     return r.tags;
+    case 'tag': {
+      if (!всеСразу('tag')) return r.tags;
+      /* «Все сразу» — как у жанра: число говорит, сколько останется,
+         если добавить тэг к выбранным. Строку с исключённым тэгом
+         не считаем — её уберёт отбор; у самого исключённого — сколько
+         он уносит. */
+      const c = FC.tag;
+      if (![...c.да].every(t => r.tags.includes(t))) return [];
+      const есть = r.tags.some(t => c.нет.has(t));
+      return r.tags.filter(t => !есть || c.нет.has(t));
+    }
     case 'country': return [r.country];
-    case 'has':     return [FAV.has(r.key) && 'fav', безОбложки(r) && 'nocover', !!MY[r.key] && 'mine'];
+    /* Отметки складываются, как жанры: «в избранном» и «без обложки» —
+       значит, и то и другое сразу. Поэтому число у отметки считает и
+       остальные выбранные: при «в избранном» у «без обложки» стояло 219,
+       а щелчок давал 3. Сама отметка из своего условия выпадает —
+       иначе у исключённой стоял бы ноль, а не сколько она уносит. */
+    case 'has': {
+      const c = FC.has;
+      const есть = { fav: FAV.has(r.key), nocover: безОбложки(r), mine: !!MY[r.key] };
+      return Object.keys(есть).filter(k => есть[k] &&
+        [...c.да].every(d => d === k || есть[d]) &&
+        [...c.нет].every(н => н === k || !есть[н]));
+    }
   }
   return [];
 }
 function cnt(field, val) {
   if (!СЧЁТ[field]) {
-    const m = new Map();
+    const m = new Map(), доб = new Map();
+    const плюс = плюсом(field), нет = плюс ? FC[field].нет : null;
     CAT.forEach(r => {
       if (!match(r, field)) return;
       // Каждая строка — один раз на значение, сколько бы раз оно в ней ни стояло.
-      new Set(ключиСчёта(field, r)).forEach(v => m.set(v, (m.get(v) || 0) + 1));
+      const ключи = new Set(ключиСчёта(field, r));
+      ключи.forEach(v => m.set(v, (m.get(v) || 0) + 1));
+      /* «+N»: строка проходит всё, кроме своей группы, сейчас в выдаче
+         её нет, и исключённого из своей группы у неё нет — значит,
+         щелчок по любому её значению добавит её. */
+      const исключена = () => field === 'genre'
+        ? ключи.size === 1 && нет.has([...ключи][0])   // жанр исключает только одножанровые
+        : [...ключи].some(v => нет.has(v));
+      if (плюс && !match(r) && !исключена())
+        ключи.forEach(v => доб.set(v, (доб.get(v) || 0) + 1));
     });
     СЧЁТ[field] = m;
+    СЧЁТ[field + '+'] = доб;
   }
+  if (плюсом(field) && !F[field].has(val)) return СЧЁТ[field + '+'].get(val) || 0;
   return СЧЁТ[field].get(val) || 0;
 }
 
@@ -13421,6 +13554,8 @@ const ДВОЙНОЙ = 1000;
 let ЩЕЛЧОК = { id: '', когда: 0 };
 
 function следующее(state, id) {
+  // Новый вид: щелчок — галочка, исключение и «только» — своими кнопками.
+  if (ОТБОР_НОВОЕ.галочка) return state === 0 ? 1 : 0;
   /* У жанра круг на одну ступень длиннее: есть → без → только этот →
      снято. Третий щелчок оставляет треки, у которых этот жанр
      единственный: «метал», но не «метал / фолк».
@@ -13447,19 +13582,162 @@ function opt(body, label, state, count, color, поставить, id) {
     (state === 2 ? ' on only' : state > 0 ? ' on' : state < 0 ? ' off' : '');
   row.setAttribute('aria-pressed', state > 0 ? 'true' : 'false');
   const жанр = String(id).startsWith('genre:');
-  row.dataset.tip = state === 2 ? 'только этот жанр и никакой больше · щелчок снимает'
+  const нов = ОТБОР_НОВОЕ.галочка;
+  row.dataset.tip = нов
+    ? (state === 2 ? 'только этот жанр · щелчок снимает'
+       : state > 0 ? 'выбрано · щелчок снимает'
+       : state < 0 ? 'исключено · щелчок снимает'
+       : 'щёлкни, чтобы оставить только это')
+    : state === 2 ? 'только этот жанр и никакой больше · щелчок снимает'
             : state > 0 ? (жанр ? 'выбрано · щелчок исключает' : 'выбрано · щелчок сразу — исключить, позже — снять')
             : state < 0 ? (жанр ? 'исключено · щелчок оставит треки только с этим жанром' : 'исключено · щелчок снимает')
             : 'щёлкни, чтобы оставить только это';
+  row.dataset.id = id;   // по нему rail() возвращает фокус после пересборки
+  const плюс = state === 0 && плюсом(String(id).split(':')[0]);
+  if (плюс) row.dataset.tip = count
+    ? 'добавит ' + число(count) + ' ' + plural(count, 'трек', 'трека', 'треков') + ' к выдаче'
+    : 'к выдаче ничего не добавит';
   row.innerHTML = '<span class="bx"></span><span class="lb">' +
     (color ? '<i style="background:' + color + '"></i>' : '') + esc(label) + '</span>' +
-    '<span class="n">' + число(count) + '</span>';
-  row.addEventListener('click', () => {
-    поставить(следующее(state, id));
+    '<span class="n">' + (плюс ? '+' : '') + число(count) + '</span>';
+  const сделать = s => {
+    ОТБОР_КОГДА = Date.now();
+    поставить(s);
     rail(); render();
+    кВыдаче(id);
+  };
+  row.addEventListener('click', () => {
+    /* Двойной щелчок по привычке: при галочке он поставил бы и тут же
+       снял. Второй щелчок по тому же пункту быстрее 350 мс — тот же
+       щелчок. Медленнее — уже осознанное «снять». */
+    if (нов) {
+      const сейчас = Date.now();
+      if (ЩЕЛЧОК.id === id && сейчас - ЩЕЛЧОК.когда < 350) return;
+      ЩЕЛЧОК = { id, когда: сейчас };
+    }
+    сделать(следующее(state, id));
   });
-  body.append(row);
-  return row;
+  if (!нов) { body.append(row); return row; }
+
+  /* Новый вид: строка — галочка и рядом одна маленькая кнопка. У
+     выбранного жанра это «только» (никакого другого жанра), у остальных
+     — «−»: исключить, а у исключённого — вернуть. «−» видна на
+     наведении и в фокусе, у исключённого — всегда, на сенсорном экране
+     — всегда, бледной. Кнопка рядом, а не внутри строки: кнопка в
+     кнопке не работает с клавиатуры. Прячут и считают «над» по-прежнему
+     то, что вернула opt(), — теперь это строка целиком. */
+  const строка = document.createElement('div');
+  строка.className = 'opt-row';
+  строка.append(row);
+  const доп = document.createElement('button');
+  доп.type = 'button';
+  if (жанр && state > 0) {
+    доп.className = 'opt-only';
+    доп.textContent = 'только';
+    доп.dataset.id = 'only:' + id;
+    доп.setAttribute('aria-pressed', String(state === 2));
+    доп.dataset.tip = state === 2 ? 'сейчас только этот жанр · щелчок вернёт и смешанные'
+                                  : 'только этот жанр — без треков, где он вместе с другими';
+    доп.addEventListener('click', () => сделать(state === 2 ? 1 : 2));
+  } else {
+    доп.className = 'opt-x';
+    доп.textContent = '−';
+    доп.dataset.id = 'x:' + id;
+    доп.setAttribute('aria-pressed', String(state < 0));
+    доп.setAttribute('aria-label', (state < 0 ? 'вернуть: ' : 'исключить: ') + label);
+    доп.dataset.tip = state < 0 ? 'вернуть' : 'исключить — все, кроме этого';
+    доп.addEventListener('click', () => сделать(state < 0 ? 0 : -1));
+  }
+  строка.append(доп);
+  body.append(строка);
+  return строка;
+}
+
+/* Когда последний раз щёлкали отбор — по нему лапка Бони не
+   выглядывает над рельсом, пока с ним работают. */
+let ОТБОР_КОГДА = 0;
+
+/* Щелчок по отбору, когда страница прокручена вниз: выдача уходит на
+   первую страницу, а прокрутка остаётся, и счётчик с плашками стоят за
+   верхним краем — перед глазами конец новой страницы, и что случилось,
+   не видно. Тогда поднимаемся к началу выдачи — сразу, без плавности:
+   внизу страницы липкий рельс прижат к концу каталога и при подъёме
+   съезжает, и этот сдвиг тут же гасится прокруткой самого рельса.
+   Пункт остаётся под курсором — иначе следующий щелчок попал бы в
+   соседний. На узком
+   экране рельс стоит над выдачей и отмечают несколько пунктов подряд:
+   там к выдаче ведёт «показать N» внизу рельса (railBar). */
+function кВыдаче(id) {
+  const рельс = $('rail');
+  if (!рельс.closest('#page, #meMus') || matchMedia('(max-width:1000px)').matches) return;
+  const м = $('catMain'), hd = м.querySelector('.hd');
+  if (!hd || hd.getBoundingClientRect().top >= 74) return;
+  const пункт = () => [...рельс.querySelectorAll('[data-id]')].find(e => e.dataset.id === id);
+  const до = пункт()?.getBoundingClientRect().top;
+  window.scrollTo(0, Math.max(0, м.getBoundingClientRect().top + scrollY - 74));
+  const после = пункт()?.getBoundingClientRect().top;
+  if (до != null && после != null) рельс.scrollTop += после - до;
+}
+
+/* Низ рельса на узком экране: рельс там раскрывается в потоке, высотой
+   в два-три экрана, и выдача уезжает под него — касание пункта ничего
+   видимого не меняло, и палец жал ещё раз, а повтор за секунду
+   исключает. Полоса липнет к низу экрана, пока рельс на нём: сколько
+   треков останется (пишет render()), «показать» сворачивает рельс и
+   ведёт к выдаче, «сбросить» — тот же reset(). На широком экране её нет. */
+function railBar(box) {
+  const низ = document.createElement('div');
+  низ.className = 'rail-bar';
+  const показать = document.createElement('button');
+  показать.type = 'button';
+  показать.className = 'btn rail-show';
+  показать.innerHTML = 'показать<b></b>';
+  показать.addEventListener('click', () => {
+    const ft = $('fToggle');
+    ft.parentNode.classList.remove('filters-on');
+    ft.setAttribute('aria-expanded', 'false');
+    const шапка = document.querySelector('.tb');
+    const отступ = (шапка ? шапка.getBoundingClientRect().bottom : 0) + 8;
+    window.scrollTo({ top: Math.max(0, $('catMain').getBoundingClientRect().top + scrollY - отступ) });
+  });
+  низ.append(показать);
+  if (F.q || ПОЛЯ.some(k => F[k].size)) {
+    const сброс = document.createElement('button');
+    сброс.type = 'button';
+    сброс.className = 'btn ghost rail-reset';
+    сброс.textContent = 'сбросить';
+    сброс.addEventListener('click', reset);
+    низ.append(сброс);
+  }
+  box.append(низ);
+}
+
+/* «все сразу / любой» над жанрами и тэгами, когда выбрано два и больше
+   (ОТБОР_НОВОЕ.любой). При одном выбранном разницы нет — и переключателя
+   нет; выбор при этом помнится и видно его по связкам на плашках. */
+function переключательЛюбой(b, поле) {
+  if (!ОТБОР_НОВОЕ.любой || [...F[поле].values()].filter(v => v > 0).length < 2) return;
+  const любой = F.любой.has(поле);
+  const sw = document.createElement('div');
+  sw.className = 'mode-sw';
+  sw.setAttribute('role', 'group');
+  sw.setAttribute('aria-label', 'как складывать выбранное');
+  [['all', 'все сразу', false], ['any', 'любой', true]].forEach(([код, текст, знач]) => {
+    const кн = document.createElement('button');
+    кн.type = 'button';
+    кн.textContent = текст;
+    кн.dataset.id = 'mode:' + поле + ':' + код;
+    кн.setAttribute('aria-pressed', String(любой === знач));
+    кн.dataset.tip = знач ? 'треки, где есть хотя бы один из выбранных' : 'треки, где есть все выбранные сразу';
+    кн.addEventListener('click', () => {
+      if (любой === знач) return;
+      знач ? F.любой.add(поле) : F.любой.delete(поле);
+      ОТБОР_КОГДА = Date.now();
+      rail(); render();
+    });
+    sw.append(кн);
+  });
+  b.append(sw);
 }
 
 const подсказка = (b, текст) => {
@@ -13471,6 +13749,14 @@ const подсказка = (b, текст) => {
 
 /* Ступени или точные оценки — выбор вида запоминается на группу. */
 const ТОЧНО = { tier: false, myTier: false };
+
+/* Имя оценки в отборе. Точная оценка без знака называется так же, как
+   ступень («атлична»), а отбирает другое: ступень — 3 012 треков, ровно
+   «атлична» — 970. Поэтому вне списка точных она «ровно атлична». */
+function оценкаИмя(key) {
+  const имя = String(key).replace(/^=/, '');
+  return String(key).startsWith('=') && TIERS.some(t => t.key === имя) ? 'ровно ' + имя : имя;
+}
 
 function оценки(b, поле) {
   const m = F[поле];
@@ -13487,8 +13773,22 @@ function оценки(b, поле) {
       opt(b, t.key, m.get(t.key) || 0, cnt(поле, t.key), TCOLOR[t.key],
         s => ход(m, t.key, s), поле + ':' + t.key));
   }
+  /* Отмеченное в другом виде шкалы тоже видно, иначе «с плюсами и
+     минусами» прятало выбранное «гениально», а отбор действовал. Имя у
+     ступени и у точной оценки без знака одно, поэтому здесь они
+     подписаны: «ровно атлична» и «атлична · вся ступень». */
+  m.forEach((_, key) => {
+    const точная = String(key).startsWith('=');
+    if (точная === точно) return;
+    const имя = String(key).replace(/^=/, '');
+    const t = TIERS.find(x => имя.startsWith(x.key));
+    if (!t) return;
+    opt(b, точная ? оценкаИмя(key) : имя + ' · вся ступень', m.get(key), cnt(поле, key), TCOLOR[t.key],
+      s => ход(m, key, s), поле + ':' + key);
+  });
   const кн = document.createElement('button');
   кн.type = 'button'; кн.className = 'more';
+  кн.dataset.id = 'more:' + поле;
   кн.textContent = точно ? 'только ступени' : 'с плюсами и минусами';
   кн.addEventListener('click', () => { ТОЧНО[поле] = !точно; rail(); });
   b.append(кн);
@@ -13524,13 +13824,14 @@ function годаГруппа(b, десятилетия) {
   поле.type = 'search';
   поле.className = 'find';
   поле.placeholder = 'найти год';
+  поле.dataset.key = ключ;
   поле.value = ПОИСК[ключ] || '';
   b.append(поле);
 
   const рисуй = v => opt(b, годИмя(v), F.release.get(v) || 0, cnt('release', v), null,
     s => ход(F.release, v, s), 'release:' + v);
 
-  const дес = десятилетия.map((v, i) => ({ el: рисуй(v), над: i >= ВИДНО }));
+  const дес = десятилетия.map((v, i) => ({ el: рисуй(v), над: i >= ВИДНО, знач: v }));
   const точн = года.map(v => ({ el: рисуй(v), имя: String(годИмя(v)), знач: v }));
 
   const пусто = document.createElement('div');
@@ -13542,6 +13843,7 @@ function годаГруппа(b, десятилетия) {
   const кнопка = document.createElement('button');
   кнопка.type = 'button';
   кнопка.className = 'more';
+  кнопка.dataset.id = 'more:' + ключ;
   кнопка.textContent = полно ? 'свернуть' : 'больше';
   кнопка.hidden = десятилетия.length <= ВИДНО;
   кнопка.addEventListener('click', () => { ПОЛНО[ключ] = !полно; rail(); });
@@ -13550,12 +13852,14 @@ function годаГруппа(b, десятилетия) {
   const показать = () => {
     const q = (ПОИСК[ключ] || '').trim().toLowerCase();
     let видно = 0;
-    дес.forEach(({ el, над }) => {
-      el.hidden = !!q || (!полно && над);
+    /* Отмеченное видно всегда: 1960-е за «больше» или 1990-е, пока
+       набран год, иначе в рельсе их не было, а отбор действовал. */
+    дес.forEach(({ el, над, знач }) => {
+      el.hidden = !F.release.has(знач) && (!!q || (!полно && над));
       if (!el.hidden) видно++;
     });
     точн.forEach(({ el, имя, знач }) => {
-      el.hidden = q ? !имя.includes(q) : !F.release.has(знач);
+      el.hidden = !F.release.has(знач) && (!q || !имя.includes(q));
       if (!el.hidden) видно++;
     });
     кнопка.hidden = !!q || десятилетия.length <= ВИДНО;
@@ -13582,6 +13886,11 @@ const ПОИСК = {};
    rail(): пересборка рельса отнимала бы у поля фокус на каждой букве. */
 function списокСПоиском(b, ключ, значения, подпись, имяПункта, рисовать) {
   const полно = !!ПОЛНО[ключ];
+  /* Отмеченное видно всегда, даже если его нет в списке (отбор пришёл
+     со страницы трека) или оно за «больше»: иначе в рельсе пусто, а
+     выдача урезана, и снять его можно только плашкой. */
+  const отм = F[ключ] || new Map();
+  значения = значения.concat([...отм.keys()].filter(v => !значения.includes(v)));
   const длинный = значения.length > ВИДНО;
 
   let поле = null;
@@ -13590,6 +13899,7 @@ function списокСПоиском(b, ключ, значения, подпи�
     поле.type = 'search';
     поле.className = 'find';
     поле.placeholder = подпись;
+    поле.dataset.key = ключ;
     поле.value = ПОИСК[ключ] || '';
     b.append(поле);
   }
@@ -13597,7 +13907,7 @@ function списокСПоиском(b, ключ, значения, подпи�
   const строки = значения.map((v, i) => {
     const el = рисовать(v);
     if (i >= ВИДНО) el.dataset.над = '1';
-    return { el, имя: String(имяПункта(v)).toLowerCase() };
+    return { el, v, имя: String(имяПункта(v)).toLowerCase() };
   });
 
   const пусто = document.createElement('div');
@@ -13610,6 +13920,7 @@ function списокСПоиском(b, ключ, значения, подпи�
   if (длинный) {
     кнопка = document.createElement('button');
     кнопка.type = 'button'; кнопка.className = 'more';
+    кнопка.dataset.id = 'more:' + ключ;
     кнопка.textContent = полно ? 'свернуть' : 'больше';
     кнопка.addEventListener('click', () => { ПОЛНО[ключ] = !полно; rail(); });
     b.append(кнопка);
@@ -13618,9 +13929,9 @@ function списокСПоиском(b, ключ, значения, подпи�
   const показать = () => {
     const q = (ПОИСК[ключ] || '').trim().toLowerCase();
     let видно = 0;
-    строки.forEach(({ el, имя }) => {
+    строки.forEach(({ el, v, имя }) => {
       const подходит = !q || имя.includes(q);
-      el.hidden = !подходит || (!q && !полно && el.dataset.над === '1');
+      el.hidden = !отм.has(v) && (!подходит || (!q && !полно && el.dataset.над === '1'));
       if (!el.hidden) видно++;
     });
     if (кнопка) кнопка.hidden = !!q;      // при поиске «больше» ни к чему
@@ -13636,10 +13947,17 @@ function списокСПоиском(b, ключ, значения, подпи�
 
 function список(b, ключ, значения, рисовать) {
   const полно = !!ПОЛНО[ключ];
-  (полно ? значения : значения.slice(0, ВИДНО)).forEach(рисовать);
+  /* Отмеченное рисуется всегда: «фолк» или «#мем», выбранные из «Инфо»
+     трека, стояли за «больше» или вовсе вне частых, и в рельсе их не
+     было — только плашка. За свёрнутым списком они встают следом за
+     первыми шестью. */
+  const отм = F[ключ] || new Map();
+  const все = значения.concat([...отм.keys()].filter(v => !значения.includes(v)));
+  (полно ? все : все.filter((v, i) => i < ВИДНО || отм.has(v))).forEach(рисовать);
   if (значения.length > ВИДНО) {
     const m = document.createElement('button');
     m.type = 'button'; m.className = 'more';
+    m.dataset.id = 'more:' + ключ;
     m.textContent = полно ? 'свернуть' : 'больше';
     m.addEventListener('click', () => { ПОЛНО[ключ] = !полно; rail(); });
     b.append(m);
@@ -13650,12 +13968,34 @@ function rail() {
   применить();
   СЧЁТ = {};
   const box = $('rail');
+  /* Пересборка выкидывает и тот пункт, на котором стоит фокус, — он
+     улетал в body: с клавиатуры до соседнего пункта было 7–26 Tab, а
+     второй пробел прокручивал страницу. Запоминаем, где он был, и
+     возвращаем на новый пункт с тем же id. Пункт — только если фокус
+     виден (пришёл с клавиатуры): после щелчка мышью вернувшийся фокус
+     поднимал бы подсказку. Поле поиска группы — всегда, с кареткой:
+     рельс пересобирается и тогда, когда доезжают данные. */
+  /* Подсказка стоит у пункта, которого сейчас не станет, и со старым
+     текстом («щёлкни, чтобы…» у уже выбранного). Вернувшийся фокус
+     с клавиатуры покажет её заново, уже у нового пункта. */
+  if (typeof ПОДСКАЗКА !== 'undefined') ПОДСКАЗКА.спрятать();
+  const был = document.activeElement;
+  let вернуть = null;
+  if (был && был !== box && box.contains(был)) {
+    if (был.matches('input.find')) вернуть = { поле: был.dataset.key, с: был.selectionStart, по: был.selectionEnd };
+    else if (был.dataset.id && был.matches(':focus-visible')) вернуть = { id: был.dataset.id };
+  }
   box.textContent = '';
 
   const шапка = document.createElement('div');
   шапка.className = 'rail-hd';
   шапка.innerHTML = 'отбор<span class="q" role="note" tabindex="0" data-tip="' +
-    esc('Щелчок оставляет только этот пункт. Сразу второй — исключает его из выдачи, ' +
+    esc(ОТБОР_НОВОЕ.галочка
+      ? 'Щелчок оставляет только этот пункт, повторный — снимает. «−» справа у строки ' +
+        'исключает пункт: останется всё, кроме него. У выбранного жанра там же «только» — ' +
+        'треки, где этот жанр единственный. Цифра справа — сколько треков за пунктом ' +
+        'с учётом остального отбора.'
+      : 'Щелчок оставляет только этот пункт. Сразу второй — исключает его из выдачи, ' +
         'а если вернуться к пункту позже, щелчок просто снимает отметку. ' +
         'У жанра щелчки считаются по порядку и ступеней на одну больше: ' +
         'есть такой жанр → без него → только он и никакой другой → снято. ' +
@@ -13679,9 +14019,14 @@ function rail() {
       'Выбранные жанры складываются: отметил «поп» и «хип-хоп» — останутся треки, ' +
       'где есть оба сразу. Цифра рядом показывает, сколько останется, если ' +
       'добавить этот жанр к уже выбранным. ' +
+      (ОТБОР_НОВОЕ.любой ? 'Когда выбрано два и больше, сверху появляется «все сразу / любой»: ' +
+        '«любой» — треки, где есть хотя бы один из выбранных. ' : '') +
       'Исключение не трогает многожанровые: «метал / фолк» без фолка — всё ещё метал. ' +
-      'Третий щелчок — «только этот жанр»: остаются треки, где он стоит один, ' +
+      (ОТБОР_НОВОЕ.галочка
+        ? 'Кнопка «только» у выбранного жанра оставляет треки, где он стоит один: '
+        : 'Третий щелчок — «только этот жанр»: остаются треки, где он стоит один, ') +
       'и «метал / фолк» под него уже не попадает.');
+    переключательЛюбой(b, 'genre');
     const все = частые(r => r.genres, 40);
     список(b, 'genre', все, v =>
       opt(b, v, F.genre.get(v) || 0, cnt('genre', v), null,
@@ -13744,12 +14089,32 @@ function rail() {
         s => ход(F.kind, v, s), 'kind:' + v));
     box.append(g); }
 
-  { const { g, b } = group('тэги', false);
+  /* Справки у тэгов не было: она пересказывала пункты. С тех пор как
+     тэги складываются, правило неочевидно — справка вернулась. */
+  { const { g, b } = group('тэги', false, ОТБОР_НОВОЕ.тэгиВсеСразу || ОТБОР_НОВОЕ.любой
+      ? 'Тэгов у трека бывает несколько. ' +
+        (ОТБОР_НОВОЕ.тэгиВсеСразу ? 'Выбранные складываются: отметил «инди» и «баллада» — останутся треки, ' +
+          'где есть оба. ' : '') +
+        (ОТБОР_НОВОЕ.любой ? 'Когда выбрано два и больше, сверху появляется «все сразу / любой».' : '')
+      : undefined);
+    переключательЛюбой(b, 'tag');
     const все = частые(r => r.tags, 30);
     список(b, 'tag', все, v =>
       opt(b, v, F.tag.get(v) || 0, cnt('tag', v), null,
         s => ход(F.tag, v, s), 'tag:' + v));
     box.append(g); }
+
+  railBar(box);
+
+  if (вернуть) {
+    const куда = вернуть.поле
+      ? [...box.querySelectorAll('input.find')].find(el => el.dataset.key === вернуть.поле)
+      : [...box.querySelectorAll('[data-id]')].find(el => el.dataset.id === вернуть.id);
+    if (куда && !куда.hidden) {
+      куда.focus({ preventScroll: true });
+      if (вернуть.поле) try { куда.setSelectionRange(вернуть.с, вернуть.по); } catch {}
+    }
+  }
 }
 
 /* ---------- плашки отбора ----------
@@ -13776,8 +14141,8 @@ function chips() {
   const тир = v => TCOLOR[TIERS.find(t => имя(v).startsWith(t.key)).key];
   const HAS_NAME = { fav: 'в избранном', mine: 'мной оценённые', nocover: 'без обложки' };
   const ПОКАЗ = {
-    tier:    v => имя(v),
-    myTier:  v => 'моя ' + имя(v),
+    tier:    v => оценкаИмя(v),
+    myTier:  v => 'моя ' + оценкаИмя(v),
     genre:   v => имя(v),
     release: v => String(годИмя(v)),
     country: v => имя(v),
@@ -13790,7 +14155,17 @@ function chips() {
   if (F.q) add('«' + F.q + '»' + (FQ.мягко ? ' · по части слова' : ''),
                () => { F.q = ''; $('q').value = ''; }, { подпись: 'поиск' });
   ['tier', 'myTier', 'genre', 'release', 'country', 'origin', 'kind', 'tag', 'has'].forEach(поле => {
-    F[поле].forEach((v, ключ) => {
+    /* Выбранные группы — первыми, между ними связка: «+», если нужно всё
+       сразу, «или», если хватит любого. Исключённые — после них, без
+       связки: зачёркнутое и так читается как «без». */
+    let выбрано = 0;
+    [...F[поле]].sort((a, b) => (b[1] > 0) - (a[1] > 0)).forEach(([ключ, v]) => {
+      if (ОТБОР_НОВОЕ.связки && v > 0 && выбрано++) {
+        const и = document.createElement('span');
+        и.className = 'chip-sep';
+        и.textContent = всеСразу(поле) ? '+' : 'или';
+        box.append(и);
+      }
       // «Только этот жанр» отбирает совсем другое, чем просто «метал».
       const текст = (v === 2 ? 'только ' : '') + ПОКАЗ[поле](ключ);
       add(текст, () => F[поле].delete(ключ), {
@@ -13801,9 +14176,10 @@ function chips() {
   });
 
   const ft = $('fToggle');
-  if (ft) ft.innerHTML = 'Фильтры<b>' + (box.children.length || '') + '</b>';
+  const плашек = box.querySelectorAll('.chip').length;
+  if (ft) ft.innerHTML = 'Фильтры<b>' + (плашек || '') + '</b>';
 
-  if (box.children.length) {
+  if (плашек) {
     const r = document.createElement('button');
     r.className = 'chip reset';
     r.textContent = 'сбросить всё';
@@ -13815,6 +14191,7 @@ function chips() {
 function reset() {
   F.q = ''; $('q').value = '';
   ПОЛЯ.forEach(k => F[k].clear());
+  F.любой.clear();
   rail(); render();
 }
 
@@ -14220,6 +14597,11 @@ function render(keep) {
   const всего = КОЛЛ ? CAT.filter(вКоллекции).length : CAT.length;
   $('count').textContent = число(n) + ' ' + plural(n, 'трек', 'трека', 'треков') +
     (n < всего ? ' из ' + число(всего) : '');
+  const показ = document.querySelector('#rail .rail-show');
+  if (показ) {
+    показ.querySelector('b').textContent = число(n) + ' ' + plural(n, 'трек', 'трека', 'треков');
+    показ.disabled = !n;
+  }
   if (КОЛЛ) подвкладкиЧисла();
   страницы(страниц);
   chips();
@@ -14731,6 +15113,7 @@ function поискВКаталоге(текст) {
    пересчёте: рельс и сетка переставали перерисовываться совсем. */
 function reset_soft() {
   ПОЛЯ.forEach(k => F[k].clear());
+  F.любой.clear();
 }
 
 /* Ссылки на площадки в шапке трека — прозрачными плашками со значком.
@@ -15144,7 +15527,10 @@ const ПОДСКАЗКА = (() => {
   document.addEventListener('focusout', спрятать);
   document.addEventListener('click', e => {
     const т = e.target.closest?.('[data-tip]');
-    if (!т || кликабельна(т)) { спрятать(); return; }
+    /* Узел мог уже уйти из документа: пункт отбора к этому щелчку
+       пересобран rail(). У отцепленного координаты нулевые — подсказка
+       со старым текстом вставала в левый верхний угол. */
+    if (!т || !т.isConnected || кликабельна(т)) { спрятать(); return; }
     показать(т);
     clearTimeout(уход);
     уход = setTimeout(спрятать, ДЕРЖАТЬ);
@@ -18274,11 +18660,28 @@ function лапка() {
   const можно = () => !document.hidden && !$('page').hidden && !$('home').hidden &&
     !document.documentElement.classList.contains('rate-on') &&
     !document.querySelector('.modal:not([hidden])');
+  /* Лапка встаёт слева посередине окна — ровно над флажками рельса, и
+     щелчок по «поп» или «атлична» бил кота: отбор не ставился, страница
+     тряслась. Поэтому, пока с рельсом работают, она ждёт: курсор над
+     рельсом, фокус в нём, отбор щёлкали последние 10 секунд, а на
+     сенсорном экране — пока раскрытый рельс просто стоит под ней.
+     Сама лапка та же и выглядывает как раньше, как только рельс свободен. */
+  const рельсЗанят = () => {
+    const р = $('rail');
+    if (!р || !р.closest('#page')) return false;
+    const к = р.getBoundingClientRect();
+    const середина = innerHeight / 2;
+    if (!к.width || к.left > 100 || к.top > середина + 98 || к.bottom < середина - 98) return false;
+    return р.matches(':hover') || р.contains(document.activeElement) ||
+      Date.now() - ОТБОР_КОГДА < 10000 || matchMedia('(hover: none)').matches;
+  };
   function ждать(мс) {
     clearTimeout(след);
     след = setTimeout(() => {
       след = null;
       if (Date.now() < тишинаДо) return ждать(тишинаДо - Date.now());
+      // Рельс занят — не пропускаем появление, а пробуем чуть позже.
+      if (!занята && можно() && рельсЗанят()) return ждать(4000);
       выглянуть();
       ждать(КАЖДЫЕ);   // счёт от появления, а не от конца анимации
     }, Math.max(1, мс));
@@ -18312,6 +18715,16 @@ function лапка() {
     setTimeout(() => спрятать(true), 480);
     setTimeout(() => { document.body.classList.remove('paw-hit'); flash.classList.remove('is-impact'); }, 800);
   });
+  /* Раскрыли «Фильтры» (узкий экран), пока лапка висит над тем местом,
+     где сейчас встанет рельс, — она уходит сразу и без счёта: навести
+     на рельс пальцем нельзя, и иначе первое же касание «поп» било кота.
+     Следующее появление — по обычному расписанию. */
+  $('fToggle').addEventListener('click', () => setTimeout(() => {
+    if (paw.classList.contains('is-peeking') && рельсЗанят()) {
+      clearTimeout(уход); уход = null;
+      paw.classList.remove('is-peeking'); занята = false;
+    }
+  }, 0));
   /* Ушли с витрины, пока лапка висит, — прячем сразу, без счёта.
      Следующим тиком: страницу сменяет route() на тот же hashchange. */
   window.addEventListener('hashchange', () => setTimeout(() => {
