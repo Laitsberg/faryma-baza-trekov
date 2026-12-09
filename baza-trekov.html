@@ -198,6 +198,31 @@ input,select{font:inherit;color:inherit}
 .find:focus{outline:none;border-color:var(--brand)}
 /* .opt — flex, поэтому одного атрибута hidden ему мало. */
 .opt[hidden],.more[hidden],.none[hidden]{display:none}
+
+/* Строка пункта в новом виде (ОТБОР_НОВОЕ.галочка): галочка и рядом одна
+   кнопка — «−» (исключить / вернуть) или «только» у выбранного жанра.
+   «−» не display:none, а visibility: место под неё занято всегда, и
+   число не прыгает, когда она появляется на наведении. */
+.opt-row{display:flex;align-items:center;gap:2px}
+.opt-row[hidden]{display:none}
+.opt-row .opt{flex:1;min-width:0}
+.opt-row .opt.only .lb::after{display:none}
+.opt-x{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;
+  font:600 15px/1 var(--b);color:var(--faint);visibility:hidden;touch-action:manipulation}
+.opt-row:hover .opt-x,.opt-row:focus-within .opt-x,.opt-x[aria-pressed="true"]{visibility:visible}
+.opt-x:hover{background:var(--card-2);color:var(--ink)}
+.opt-x[aria-pressed="true"]{color:var(--t-krin)}
+.opt-only{flex:none;margin-left:4px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;
+  font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);touch-action:manipulation}
+.opt-only:hover{color:var(--ink);border-color:var(--dim)}
+.opt-only[aria-pressed="true"]{color:var(--brand-hi);border-color:currentColor}
+/* Наведения на сенсорном экране нет — «−» там видна всегда, бледной,
+   и шире: в неё попадают пальцем. */
+@media(hover:none){
+  .opt-x{visibility:visible;opacity:.55;width:34px;height:30px}
+  .opt-x[aria-pressed="true"]{opacity:1}
+  .opt-only{padding:5px 8px}
+}
 .none{color:var(--faint);font-size:13px;padding:4px 2px;font-style:italic}
 
 .more{align-self:flex-start;margin-top:3px;padding:3px 2px;
@@ -12545,6 +12570,19 @@ const saveSp = () => { try { localStorage.setItem(SP_LS, JSON.stringify(SPC)); }
    В оценках рядом со ступенями лежат точные значения с плюсами и
    минусами — они помечены знаком «=» впереди, чтобы «хорошечно»
    (вся ступень) не спуталось с «хорошечно» (ровно, без модификатора). */
+/* ---------- выключатели отбора ----------
+   Поведение рельса после проверки «глазами новичка» (декабрь 2026).
+   Каждый пункт — отдельный выключатель: false возвращает прежнее
+   поведение, его код не удалён. Так новое можно показать заказчику и
+   откатить одной правкой, если не понравится. */
+const ОТБОР_НОВОЕ = {
+  /* Щелчок по пункту — обычная галочка: поставил — снял. Исключение —
+     кнопкой «−» справа у строки, «только этот жанр» — кнопкой «только»
+     у выбранного жанра. false — как было: второй щелчок за секунду
+     исключает, у жанра круг из четырёх щелчков. */
+  галочка: true,
+};
+
 const F = {
   q: '', sort: 'added', dir: 'desc', page: 0, per: 60,
   tier: new Map(), myTier: new Map(), genre: new Map(), origin: new Map(),
@@ -13439,6 +13477,8 @@ const ДВОЙНОЙ = 1000;
 let ЩЕЛЧОК = { id: '', когда: 0 };
 
 function следующее(state, id) {
+  // Новый вид: щелчок — галочка, исключение и «только» — своими кнопками.
+  if (ОТБОР_НОВОЕ.галочка) return state === 0 ? 1 : 0;
   /* У жанра круг на одну ступень длиннее: есть → без → только этот →
      снято. Третий щелчок оставляет треки, у которых этот жанр
      единственный: «метал», но не «метал / фолк».
@@ -13465,7 +13505,13 @@ function opt(body, label, state, count, color, поставить, id) {
     (state === 2 ? ' on only' : state > 0 ? ' on' : state < 0 ? ' off' : '');
   row.setAttribute('aria-pressed', state > 0 ? 'true' : 'false');
   const жанр = String(id).startsWith('genre:');
-  row.dataset.tip = state === 2 ? 'только этот жанр и никакой больше · щелчок снимает'
+  const нов = ОТБОР_НОВОЕ.галочка;
+  row.dataset.tip = нов
+    ? (state === 2 ? 'только этот жанр · щелчок снимает'
+       : state > 0 ? 'выбрано · щелчок снимает'
+       : state < 0 ? 'исключено · щелчок снимает'
+       : 'щёлкни, чтобы оставить только это')
+    : state === 2 ? 'только этот жанр и никакой больше · щелчок снимает'
             : state > 0 ? (жанр ? 'выбрано · щелчок исключает' : 'выбрано · щелчок сразу — исключить, позже — снять')
             : state < 0 ? (жанр ? 'исключено · щелчок оставит треки только с этим жанром' : 'исключено · щелчок снимает')
             : 'щёлкни, чтобы оставить только это';
@@ -13473,14 +13519,57 @@ function opt(body, label, state, count, color, поставить, id) {
   row.innerHTML = '<span class="bx"></span><span class="lb">' +
     (color ? '<i style="background:' + color + '"></i>' : '') + esc(label) + '</span>' +
     '<span class="n">' + число(count) + '</span>';
-  row.addEventListener('click', () => {
+  const сделать = s => {
     ОТБОР_КОГДА = Date.now();
-    поставить(следующее(state, id));
+    поставить(s);
     rail(); render();
     кВыдаче(id);
+  };
+  row.addEventListener('click', () => {
+    /* Двойной щелчок по привычке: при галочке он поставил бы и тут же
+       снял. Второй щелчок по тому же пункту быстрее 350 мс — тот же
+       щелчок. Медленнее — уже осознанное «снять». */
+    if (нов) {
+      const сейчас = Date.now();
+      if (ЩЕЛЧОК.id === id && сейчас - ЩЕЛЧОК.когда < 350) return;
+      ЩЕЛЧОК = { id, когда: сейчас };
+    }
+    сделать(следующее(state, id));
   });
-  body.append(row);
-  return row;
+  if (!нов) { body.append(row); return row; }
+
+  /* Новый вид: строка — галочка и рядом одна маленькая кнопка. У
+     выбранного жанра это «только» (никакого другого жанра), у остальных
+     — «−»: исключить, а у исключённого — вернуть. «−» видна на
+     наведении и в фокусе, у исключённого — всегда, на сенсорном экране
+     — всегда, бледной. Кнопка рядом, а не внутри строки: кнопка в
+     кнопке не работает с клавиатуры. Прячут и считают «над» по-прежнему
+     то, что вернула opt(), — теперь это строка целиком. */
+  const строка = document.createElement('div');
+  строка.className = 'opt-row';
+  строка.append(row);
+  const доп = document.createElement('button');
+  доп.type = 'button';
+  if (жанр && state > 0) {
+    доп.className = 'opt-only';
+    доп.textContent = 'только';
+    доп.dataset.id = 'only:' + id;
+    доп.setAttribute('aria-pressed', String(state === 2));
+    доп.dataset.tip = state === 2 ? 'сейчас только этот жанр · щелчок вернёт и смешанные'
+                                  : 'только этот жанр — без треков, где он вместе с другими';
+    доп.addEventListener('click', () => сделать(state === 2 ? 1 : 2));
+  } else {
+    доп.className = 'opt-x';
+    доп.textContent = '−';
+    доп.dataset.id = 'x:' + id;
+    доп.setAttribute('aria-pressed', String(state < 0));
+    доп.setAttribute('aria-label', (state < 0 ? 'вернуть: ' : 'исключить: ') + label);
+    доп.dataset.tip = state < 0 ? 'вернуть' : 'исключить — все, кроме этого';
+    доп.addEventListener('click', () => сделать(state < 0 ? 0 : -1));
+  }
+  строка.append(доп);
+  body.append(строка);
+  return строка;
 }
 
 /* Когда последний раз щёлкали отбор — по нему лапка Бони не
@@ -13788,7 +13877,12 @@ function rail() {
   const шапка = document.createElement('div');
   шапка.className = 'rail-hd';
   шапка.innerHTML = 'отбор<span class="q" role="note" tabindex="0" data-tip="' +
-    esc('Щелчок оставляет только этот пункт. Сразу второй — исключает его из выдачи, ' +
+    esc(ОТБОР_НОВОЕ.галочка
+      ? 'Щелчок оставляет только этот пункт, повторный — снимает. «−» справа у строки ' +
+        'исключает пункт: останется всё, кроме него. У выбранного жанра там же «только» — ' +
+        'треки, где этот жанр единственный. Цифра справа — сколько треков за пунктом ' +
+        'с учётом остального отбора.'
+      : 'Щелчок оставляет только этот пункт. Сразу второй — исключает его из выдачи, ' +
         'а если вернуться к пункту позже, щелчок просто снимает отметку. ' +
         'У жанра щелчки считаются по порядку и ступеней на одну больше: ' +
         'есть такой жанр → без него → только он и никакой другой → снято. ' +
@@ -13813,7 +13907,9 @@ function rail() {
       'где есть оба сразу. Цифра рядом показывает, сколько останется, если ' +
       'добавить этот жанр к уже выбранным. ' +
       'Исключение не трогает многожанровые: «метал / фолк» без фолка — всё ещё метал. ' +
-      'Третий щелчок — «только этот жанр»: остаются треки, где он стоит один, ' +
+      (ОТБОР_НОВОЕ.галочка
+        ? 'Кнопка «только» у выбранного жанра оставляет треки, где он стоит один: '
+        : 'Третий щелчок — «только этот жанр»: остаются треки, где он стоит один, ') +
       'и «метал / фолк» под него уже не попадает.');
     const все = частые(r => r.genres, 40);
     список(b, 'genre', все, v =>
