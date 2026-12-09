@@ -301,6 +301,8 @@ select option{background:var(--card-2);color:var(--ink)}
 .chip button:hover{background:#4A4A52;color:#fff}
 .chip button svg{width:9px;height:9px}
 .chip.reset{color:var(--brand-hi);padding:4px 11px}
+/* Связка между плашками одной группы: «+» или «или». */
+.chip-sep{margin:0 -3px;font-size:12px;color:var(--faint)}
 .chip.reset:hover{background:#4A4A52}
 
 .h1{margin:0;font-family:var(--d);font-weight:800;color:var(--brand-hi);
@@ -12581,7 +12583,23 @@ const ОТБОР_НОВОЕ = {
      у выбранного жанра. false — как было: второй щелчок за секунду
      исключает, у жанра круг из четырёх щелчков. */
   галочка: true,
+  /* На плашках между значениями одной группы — «+» (нужно всё сразу)
+     или «или» (хватит любого): «поп + рок», «Россия или США». Без них
+     плашки выглядели одинаково, а значили противоположное. */
+  связки: true,
+  /* В группе «любой из», где уже что-то выбрано, у остальных пунктов
+     «+N» — сколько треков добавится. Без этого у «США» стояло 1 175, а
+     щелчок давал 1 688: число было размером пункта, а не итогом. */
+  плюсN: true,
 };
+
+/* Как складываются выбранные пункты одной группы: «все сразу» — у трека
+   должно быть каждое, иначе «любой из». Жанров и отметок у трека бывает
+   несколько сразу, поэтому они складываются; страна, год, оценка,
+   происхождение и тип у трека одни — там «все сразу» давало бы ноль. */
+const всеСразу = поле => поле === 'genre' || поле === 'has';
+/* Показывать ли у невыбранных пунктов группы «+N». */
+const плюсом = поле => ОТБОР_НОВОЕ.плюсN && !всеСразу(поле) && !!FC[поле] && FC[поле].да.size > 0;
 
 const F = {
   q: '', sort: 'added', dir: 'desc', page: 0, per: 60,
@@ -13418,14 +13436,23 @@ function ключиСчёта(field, r) {
 }
 function cnt(field, val) {
   if (!СЧЁТ[field]) {
-    const m = new Map();
+    const m = new Map(), доб = new Map();
+    const плюс = плюсом(field), нет = плюс ? FC[field].нет : null;
     CAT.forEach(r => {
       if (!match(r, field)) return;
       // Каждая строка — один раз на значение, сколько бы раз оно в ней ни стояло.
-      new Set(ключиСчёта(field, r)).forEach(v => m.set(v, (m.get(v) || 0) + 1));
+      const ключи = new Set(ключиСчёта(field, r));
+      ключи.forEach(v => m.set(v, (m.get(v) || 0) + 1));
+      /* «+N»: строка проходит всё, кроме своей группы, сейчас в выдаче
+         её нет, и исключённого из своей группы у неё нет — значит,
+         щелчок по любому её значению добавит её. */
+      if (плюс && !match(r) && ![...ключи].some(v => нет.has(v)))
+        ключи.forEach(v => доб.set(v, (доб.get(v) || 0) + 1));
     });
     СЧЁТ[field] = m;
+    СЧЁТ[field + '+'] = доб;
   }
+  if (плюсом(field) && !F[field].has(val)) return СЧЁТ[field + '+'].get(val) || 0;
   return СЧЁТ[field].get(val) || 0;
 }
 
@@ -13516,9 +13543,13 @@ function opt(body, label, state, count, color, поставить, id) {
             : state < 0 ? (жанр ? 'исключено · щелчок оставит треки только с этим жанром' : 'исключено · щелчок снимает')
             : 'щёлкни, чтобы оставить только это';
   row.dataset.id = id;   // по нему rail() возвращает фокус после пересборки
+  const плюс = state === 0 && плюсом(String(id).split(':')[0]);
+  if (плюс) row.dataset.tip = count
+    ? 'добавит ' + число(count) + ' ' + plural(count, 'трек', 'трека', 'треков') + ' к выдаче'
+    : 'к выдаче ничего не добавит';
   row.innerHTML = '<span class="bx"></span><span class="lb">' +
     (color ? '<i style="background:' + color + '"></i>' : '') + esc(label) + '</span>' +
-    '<span class="n">' + число(count) + '</span>';
+    '<span class="n">' + (плюс ? '+' : '') + число(count) + '</span>';
   const сделать = s => {
     ОТБОР_КОГДА = Date.now();
     поставить(s);
@@ -14031,7 +14062,17 @@ function chips() {
   if (F.q) add('«' + F.q + '»' + (FQ.мягко ? ' · по части слова' : ''),
                () => { F.q = ''; $('q').value = ''; }, { подпись: 'поиск' });
   ['tier', 'myTier', 'genre', 'release', 'country', 'origin', 'kind', 'tag', 'has'].forEach(поле => {
-    F[поле].forEach((v, ключ) => {
+    /* Выбранные группы — первыми, между ними связка: «+», если нужно всё
+       сразу, «или», если хватит любого. Исключённые — после них, без
+       связки: зачёркнутое и так читается как «без». */
+    let выбрано = 0;
+    [...F[поле]].sort((a, b) => (b[1] > 0) - (a[1] > 0)).forEach(([ключ, v]) => {
+      if (ОТБОР_НОВОЕ.связки && v > 0 && выбрано++) {
+        const и = document.createElement('span');
+        и.className = 'chip-sep';
+        и.textContent = всеСразу(поле) ? '+' : 'или';
+        box.append(и);
+      }
       // «Только этот жанр» отбирает совсем другое, чем просто «метал».
       const текст = (v === 2 ? 'только ' : '') + ПОКАЗ[поле](ключ);
       add(текст, () => F[поле].delete(ключ), {
@@ -14042,9 +14083,10 @@ function chips() {
   });
 
   const ft = $('fToggle');
-  if (ft) ft.innerHTML = 'Фильтры<b>' + (box.children.length || '') + '</b>';
+  const плашек = box.querySelectorAll('.chip').length;
+  if (ft) ft.innerHTML = 'Фильтры<b>' + (плашек || '') + '</b>';
 
-  if (box.children.length) {
+  if (плашек) {
     const r = document.createElement('button');
     r.className = 'chip reset';
     r.textContent = 'сбросить всё';
