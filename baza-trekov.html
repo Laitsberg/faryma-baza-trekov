@@ -657,7 +657,7 @@ button.aa:hover{color:var(--brand-hi)}
    в свои клетки сетки — разметка карточки та же, что у плитки. */
 .grid.list{display:flex;flex-direction:column;gap:6px}
 .grid.list .card{display:grid;align-items:center;gap:0 14px;padding:6px 10px 6px 6px;
-  grid-template-columns:58px minmax(0,1fr) auto 348px 40px 52px 150px;
+  grid-template-columns:58px minmax(0,1fr) auto 380px 40px 52px 216px;
   grid-template-areas:"art body tm rater fav cmt foot"}
 /* Колонки справа — постоянной ширины, чтобы шкалы и оценки стояли
    ровным столбцом из строки в строку. */
@@ -676,7 +676,7 @@ button.aa:hover{color:var(--brand-hi)}
   align-items:center;gap:12px;padding:0}
 .grid.list .rater .scale{width:186px;gap:5px}
 .grid.list .rater .seg{flex:1;width:auto;height:24px;border-radius:5px}
-.grid.list .rater .mods{width:150px;max-width:none}
+.grid.list .rater .mods{width:182px;max-width:none}
 .grid.list .rater .rt{font-size:12.5px;text-shadow:none}
 .grid.list .mods.off .rt{color:var(--faint);font-weight:400}
 .grid.list .badge{position:static}
@@ -687,7 +687,7 @@ button.aa:hover{color:var(--brand-hi)}
 .grid.list .tt{-webkit-line-clamp:1}
 .grid.list .foot{grid-area:foot;padding:0}
 @media(max-width:1100px){
-  .grid.list .card{grid-template-columns:58px minmax(0,1fr) auto 186px 40px 52px 150px}
+  .grid.list .card{grid-template-columns:58px minmax(0,1fr) auto 186px 40px 52px 216px}
   .grid.list .rater .mods{display:none}
 }
 @media(max-width:760px){
@@ -1191,6 +1191,11 @@ a.vt-row:hover .vt-nick{color:var(--brand-hi)}
 .big-scale{display:flex;gap:6px;width:100%}
 .big-scale .seg{width:auto;flex:1;height:40px;border-color:rgba(255,255,255,.35)}
 .big-scale .seg:hover{border-color:#fff}
+/* Пустые квадратики — еле заметно цветом своей ступени, а по краям
+   подписи: без них не понять, где «гениально», а где «кринж». */
+.big-scale .seg{background:color-mix(in srgb,var(--tc,#000) 24%,rgba(0,0,0,.3))}
+.scale-ends{display:flex;justify-content:space-between;width:100%;margin-top:-6px;
+  font-size:11.5px;color:var(--faint);pointer-events:none}
 .mine-pan .rated-msg{position:static;margin-top:-4px;min-height:17px}
 .mine-pan.hit{animation:hit .7s ease-out}
 @media(prefers-reduced-motion:reduce){.mine-pan.hit{animation:none}}
@@ -1773,7 +1778,22 @@ html.rate-on{overflow:hidden}
    прямоугольниками: заказчик. */
 #oMine .big-scale{justify-content:center;gap:8px}
 #oMine .big-scale .seg{flex:none;width:40px;height:40px}
-@media (max-width:760px){.rate-ov{padding:10px 8px 40px}}
+#oMine .scale-ends{width:280px}
+/* Низ окна: оценка и «назад / пропустить» всегда на экране. Подложка —
+   цвет затемнения, чтобы прокрученное под ней не просвечивало. */
+.o-dock{position:sticky;bottom:-48px;z-index:2;display:flex;flex-direction:column;gap:10px;
+  margin:0 -16px -48px;padding:10px 16px 48px;background:linear-gradient(rgba(10,10,12,0),rgba(10,10,12,.96) 14px)}
+.o-dock:not(:has(> :not([hidden]))){display:none}
+#opage:focus,#oMine:focus{outline:none}
+.o-keys{margin-right:auto;align-self:center;font-size:12px;color:var(--faint)}
+.o-keys kbd{font:600 11px var(--m);padding:1px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.22);color:var(--dim)}
+@media (pointer:coarse),(max-width:760px){.o-keys{display:none}}
+@media (max-width:760px){.rate-ov{padding:10px 8px 40px}
+  .o-dock{bottom:-40px;margin:0 -8px -40px;padding:8px 8px 40px;gap:8px}
+  /* На телефоне низ окна и так съедает треть экрана — плотнее. */
+  .o-dock .mine-pan{padding:10px 10px 4px}
+  .o-dock .mine-rate{gap:8px}
+  .o-dock .tp-nav button{min-height:40px;padding:8px 12px}}
 
 .mini{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
 .mini .th{position:relative;width:42px;height:42px;flex:none;border-radius:5px;overflow:hidden;background:#34343b}
@@ -3524,7 +3544,7 @@ button.zk-name:hover{color:var(--brand)}
      а не на трек, где она теряется среди комментариев. Рисует JS. -->
 <!-- Режим оценки (#rate): окно поверх каталога, треки по одному — шапка,
      плеер оригинала и «твоя оценка» со страницы трека. Рисует JS (showRate). -->
-<div class="rate-ov" id="opage" hidden role="dialog" aria-modal="true" aria-label="Режим оценки">
+<div class="rate-ov" id="opage" hidden tabindex="-1" role="dialog" aria-modal="true" aria-label="Режим оценки">
  <div class="rate-box">
   <section class="pan" id="oSet"></section>
   <section class="pan" id="oFilt" hidden>
@@ -3535,12 +3555,17 @@ button.zk-name:hover{color:var(--brand)}
   <section class="pan" id="oEmpty" hidden></section>
   <section class="hero" id="oHero"></section>
   <div id="oPlay"></div>
-  <section class="pan mine-pan" id="oMine"></section>
-  <!-- «Пропустить» — под оценкой, как у StopGame: сверху оно отодвигало
-       шкалу за край экрана. -->
-  <div class="tp-nav" id="oNav">
-   <button type="button" id="oPrev">◀ назад</button>
-   <button type="button" id="oNext">пропустить ▶</button>
+  <!-- Своя оценка и «назад / пропустить» липнут к низу окна: шапка и
+       плеер высокие, и на ноутбуке шкала уезжала за край экрана. -->
+  <div class="o-dock">
+   <section class="pan mine-pan" id="oMine" tabindex="-1"></section>
+   <!-- «Пропустить» — под оценкой, как у StopGame: сверху оно отодвигало
+        шкалу за край экрана. -->
+   <div class="tp-nav" id="oNav">
+    <span class="o-keys" aria-hidden="true"><kbd>1</kbd>–<kbd>6</kbd> оценка · <kbd>+</kbd> <kbd>−</kbd> точнее · <kbd>←</kbd> <kbd>→</kbd></span>
+    <button type="button" id="oPrev">◀ назад</button>
+    <button type="button" id="oNext">пропустить ▶</button>
+   </div>
   </div>
  </div>
 </div>
@@ -14503,8 +14528,26 @@ function reset() {
 /* Числа в рельсе живут и от своей оценки. Пересобирать его на каждый
    щелчок дорого — под ним семь тысяч строк, — поэтому трогаем только
    когда по этим числам идёт отбор или они прямо сейчас на экране. */
+/* Отбор зависит от своей оценки («без моей оценки», «моя: нормас») —
+   оценённая карточка из выдачи уйдёт. Не сразу: щелчок только что
+   ударил по ней, и пропавшая карточка читалась как сбой. Ждём 2,5
+   секунды и пока курсор над какой-нибудь карточкой (оценивают подряд —
+   сетка не прыгает под рукой), но не дольше 8. */
+let ОЦЕНКА_ПЕРЕСБОР = 0;
 function railAfterRate() {
-  if (F.has.size || F.myTier.size) { rail(); render(true); }
+  if (F.has.size || F.myTier.size) {
+    clearTimeout(ОЦЕНКА_ПЕРЕСБОР);
+    const до = Date.now() + 8000;
+    const пере = () => {
+      if (Date.now() < до && $('grid').offsetParent && document.querySelector('#grid .card:hover')) {
+        ОЦЕНКА_ПЕРЕСБОР = setTimeout(пере, 500);
+        return;
+      }
+      ОЦЕНКА_ПЕРЕСБОР = 0;
+      rail(); render(true);
+    };
+    ОЦЕНКА_ПЕРЕСБОР = setTimeout(пере, 2500);
+  }
   // «Отметки» открыты с порога, поэтому смотрим, не закрыли ли их.
   else if (GOPEN['моя оценка'] || GOPEN['отметки'] !== false) rail();
 }
@@ -17814,6 +17857,7 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
       '<button type="button" class="mod" data-d="1" aria-label="Повысить оценку">+</button>' +
     '</div>' +
     '<div class="big-scale"></div>' +
+    '<div class="scale-ends" aria-hidden="true"><span></span><span></span></div>' +
     '<span class="rated-msg" aria-live="polite"></span>';
 
   const scale = обёртка.querySelector('.big-scale');
@@ -17822,9 +17866,13 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
 
   // Шкала слева направо снизу вверх — как на карточке.
   const up = [...TIERS].reverse();
+  const концы = обёртка.querySelectorAll('.scale-ends span');
+  концы[0].textContent = up[0].key;
+  концы[1].textContent = up[up.length - 1].key;
   const segs = up.map(t => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'seg';
+    b.style.setProperty('--tc', TCOLOR[t.key]);
     b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', 'Поставить «' + t.key + '»');
     b.addEventListener('mouseenter', () => примерить(t));
@@ -24228,6 +24276,7 @@ function showRate() {
   // нём нет — следующий по новому отбору.
   if (!оцТрек()) { const r = оцСледующий(); ОЦ.cur = r ? r.key : null; }
   оцРисовать();
+  if (!$('opage').contains(document.activeElement)) $(!$('oMine').hidden ? 'oMine' : 'opage').focus({ preventScroll: true });
 }
 
 function уходИзОценки() {
@@ -24244,10 +24293,19 @@ function уходИзОценки() {
 
 /* Закрыть — убрать #rate из адреса, не добавляя шага в историю: иначе
    «назад» в браузере открывал бы окно снова. */
+/* Закрыть — вернуться туда, откуда открыли (кабинет, каталог), а не
+   всегда на главную. Открыли ссылкой снаружи — на главную. */
 function оцЗакрыть() {
-  history.replaceState(null, '', location.pathname + location.search);
+  history.replaceState(null, '', location.pathname + location.search + (ОЦ.откуда || ''));
   route();
 }
+window.addEventListener('hashchange', e => {
+  if (location.hash !== '#rate') return;
+  const был = new URL(e.oldURL).hash;
+  // Вернулись со страницы того же трека — «откуда» прежнее.
+  if (был === '#rate' || (ОЦ.cur && /^#t=/.test(был))) return;
+  ОЦ.откуда = /^#(t=|me|u=|base|zakaz|fun)/.test(был) ? был : '';
+});
 
 function оцПерейти(r, вИсторию) {
   clearTimeout(ОЦ.таймер);
@@ -24255,6 +24313,8 @@ function оцПерейти(r, вИсторию) {
   ОЦ.cur = r ? r.key : null;
   оцРисовать();
   $('opage').scrollTo({ top: 0, behavior: 'smooth' });
+  // Фокус — на оценку: Tab с неё идёт по шкале, клавиши 1–6 и так работают.
+  if (!$('oMine').hidden) $('oMine').focus({ preventScroll: true });
 }
 const оцДальше = () => { if (!$('opage').hidden && !ОЦ.фильтры) оцПерейти(оцСледующий(), true); };
 
@@ -24534,11 +24594,32 @@ document.addEventListener('keydown', e => {
     else оцЗакрыть();
     return;
   }
+  if (e.key === 'Tab') return оцФокусВнутри(e);
   if (e.target.closest('input,textarea,select,[contenteditable]')) return;
   if (ОЦ.фильтры) return;
   if (e.key === 'ArrowRight' && !$('oNext').disabled) { e.preventDefault(); $('oNext').click(); }
   else if (e.key === 'ArrowLeft' && !$('oPrev').disabled) { e.preventDefault(); $('oPrev').click(); }
+  // 1 — нижняя ступень, 6 — «гениально»: шкала идёт слева направо снизу вверх.
+  else if (/^[1-6]$/.test(e.key) && !$('oMine').hidden) {
+    const seg = $('oMine').querySelectorAll('.big-scale .seg')[Number(e.key) - 1];
+    if (seg) { e.preventDefault(); seg.click(); }
+  }
+  else if (/^[-+=−]$/.test(e.key) && !$('oMine').hidden) {
+    const b = $('oMine').querySelector('.mod[data-d="' + (e.key === '-' || e.key === '−' ? -1 : 1) + '"]');
+    if (b && !b.disabled && !b.closest('.mods.off')) { e.preventDefault(); b.click(); }
+  }
 });
+/* Tab не уходит из окна под затемнение: с последнего — на первый. */
+function оцФокусВнутри(e) {
+  const все = [...$('opage').querySelectorAll('a[href],button:not([disabled]),input,select,textarea,iframe,[tabindex]:not([tabindex="-1"])')]
+    .filter(x => x.getClientRects().length && !x.closest('[hidden]'));
+  if (!все.length) return;
+  const i = все.indexOf(document.activeElement);
+  if (e.shiftKey ? i <= 0 : i === все.length - 1 || i < 0) {
+    e.preventDefault();
+    все[e.shiftKey ? все.length - 1 : 0].focus();
+  }
+}
 
 window.addEventListener('hashchange', route);
 let ШАПКА_ДЕРЖАТЬ = 0;   // до этого времени шапку не прячем и не показываем (своя прокрутка)
