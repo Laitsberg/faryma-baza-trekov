@@ -881,6 +881,45 @@ button.aa:hover{color:var(--brand-hi)}
 .palette-i.atmo-on #tpage .hero>.i-hero-balance{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;
   background:var(--i-balance-color,#000);opacity:var(--i-balance-opacity,0)}
 .palette-i.atmo-on #tpage .hero>:not(.i-hero-balance):not(.hero-bg){position:relative;z-index:2}
+
+/* ---------- Home I.8: окрашивание главной по коллажу ----------
+   Алгоритм заказчика для главной (прототип «home-I8-adaptive-fixed85-
+   header» и его документация, декабрь 2026). Другой, чем у страницы
+   трека: источник — четыре обложки коллажа, поле привязано к началу
+   документа (не к окну) и тает к каталогу, плашки — однотонный цвет
+   --h-panel, у каждой свой, по месту. Считает ГЛ_ОКРАС, класс
+   body.home-i8 — «главная на экране и поле готово». Без него — прежний
+   вид (оранжевое свечение за коллажем, серые плашки).
+   Обложки меняются — поле перетекает: новое ложится вторым слоем и
+   проявляется поверх старого (смесь двух картинок поля — это ровно
+   промежуточное поле, оно и считается в тех же 8-битных sRGB). */
+.h-wall,.tb-bg>.h-l,.tb-bg>.h-g{display:none}
+.home-i8 .h-wall{display:block;position:absolute;left:0;right:0;top:0;height:var(--h-field-h,820px);
+  z-index:-1;overflow:hidden;pointer-events:none}
+.h-wall>i,.tb-bg>.h-l{position:absolute;inset:0;opacity:0;background-repeat:no-repeat}
+.h-wall>i{background-image:var(--w);background-position:center top;background-size:100% 100%}
+.h-wall>b{position:absolute;inset:0;background:var(--d-noise-image) repeat;mix-blend-mode:soft-light;opacity:.1;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%);
+          mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)}
+/* Шапка — верх того же поля под нейтральной вуалью и своё зерно 12%.
+   Шапка липкая: прокрутил — в ней остаются верхние цвета, как на
+   странице трека. */
+.home-i8 .tb-bg{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.home-i8 .tb-bg>.h-l{display:block;background-image:linear-gradient(rgba(20,20,22,.76),rgba(20,20,22,.76)),var(--w);
+  background-position:center top,center top;background-size:100% var(--h-field-h,820px),100% var(--h-field-h,820px)}
+.home-i8 .tb-bg>.h-g{display:block;position:absolute;inset:0;background:var(--d-noise-image) repeat;opacity:.12;
+  mix-blend-mode:soft-light;box-shadow:inset 0 -1px 0 rgba(255,255,255,.05)}
+/* Свечение за коллажем — до поля; при поле его нет, как в прототипе. */
+.home-i8 .home::before{content:none}
+/* Плашки. --h-panel у каждой свой (ставит JS), --h-tail — цвет ниже
+   поля, один на всех: там поле уже ровное. Рамки и тени — наши. */
+.home-i8 #hExplore{background:var(--h-panel,var(--card-2))}
+.home-i8 .bigsearch{background:var(--h-panel,#2E2E33)}
+.home-i8 .quick button{background:var(--h-panel,transparent)}
+.home-i8 .archive-stage .feature-card{--poster-color:var(--h-panel,#252429)}
+.home-i8 .viewbtn{background:var(--h-panel,var(--h-tail,var(--card)))}
+.home-i8 #grid>.card{background:var(--h-panel,var(--h-tail,var(--card)))}
+.home-i8 .opt:not(.on):not(.off) .bx{background:var(--h-tail,var(--card-2))}
 .hero-in{position:relative;display:flex;gap:18px;padding:18px}
 .hero-cov{position:relative;width:196px;height:196px;flex:none;border-radius:var(--r);
   overflow:hidden;background:#1F1F22;padding:0;cursor:zoom-in}
@@ -3159,9 +3198,11 @@ button.zk-name:hover{color:var(--brand)}
 </head>
 <body>
 <div class="atmo" id="atmo" hidden><i></i><div id="dGrain"></div></div>
+<!-- Цветовое поле главной (Home I.8): два слоя для перетекания и зерно. Рисует ГЛ_ОКРАС. -->
+<div class="h-wall" id="hWall" aria-hidden="true"><i></i><i></i><b></b></div>
 
 <header class="tb">
- <div class="tb-bg" aria-hidden="true"></div>
+ <div class="tb-bg" aria-hidden="true"><i class="h-l"></i><i class="h-l"></i><b class="h-g"></b></div>
  <div class="tb-in">
   <div class="tb-search">
    <label class="vh" for="q">Поиск по треку, исполнителю и заказчику</label>
@@ -15610,7 +15651,217 @@ const ОКРАС = (() => {
   }
   старт();
 
-  return { обложка, requestRender, engine, iEngine, dEngine, perfStats, rgbLab, labRGB };
+  return { обложка, requestRender, engine, iEngine, dEngine, perfStats, rgbLab, labRGB, tone, mixLab, chroma, smooth, lim, lerp };
+})();
+
+/* ---------- Home I.8: окрашивание главной по коллажу ----------
+   Прототип заказчика «faryma-home-I8-adaptive-fixed85-header» и его
+   документация (10.12.2026). Формулы — ровно прототипа: поле из четырёх
+   обложек на холсте до 420px, два размытия (70px у краёв и 85 в центре)
+   с насыщенностью 150%, смесь с #1b1b1d по маске — справа сильнее,
+   к каталогу на нет; плашки — 9 точек поля под плашкой в OKLab и смесь
+   двух моделей 50/50. Не «улучшать» без заказчика.
+
+   Своё, потому что прототип делали по статичному скрину:
+   * обложки коллажа меняются раз в 6 секунд (коллажСмена()) — поле
+     пересчитывается с новой обложкой и **перетекает**: новая картинка
+     поля проявляется поверх старой за ПЕРЕХОД, плашки за то же время
+     переходят к новому цвету в OKLab. Поле считается в 8-битном sRGB,
+     поэтому смесь двух картинок — ровно поле промежуточных обложек;
+   * плавание обложек (сдвиг на несколько пикселей) поле не трогает: у
+     прототипа обложки лежат прямоугольниками на постоянных местах, а
+     размытие в 85px всё равно съело бы такой сдвиг;
+   * обложку не прочитать (нет CORS) — её места в поле нет, там ровный
+     фон: чужой цвет хуже пустого;
+   * плашки: «исследовать треки», большой поиск, «как насчёт», «на
+     заметку», вид каталога и карточки в пределах поля; ниже поля — один
+     цвет на всех (--h-tail), он считается из ровного низа поля. */
+const ГЛ_ОКРАС = (() => {
+  const { rgbLab, labRGB, tone, mixLab, chroma, smooth, lim, lerp } = ОКРАС;
+  const BASE = [27, 27, 29], ПЕРЕХОД = 1400, ПЕРВЫЙ = 600;
+  // места в поле: [x, y, ширина, высота] долями поля, порядок рисования — как у прототипа
+  const РАСКЛАДКА = {
+    стол: [[.52, .14, .24, .50], [.78, .02, .18, .34], [.68, .22, .27, .50], [.56, .51, .17, .29]],
+    телефон: [[.10, .35, .40, .28], [.53, .31, .36, .28], [.38, .47, .50, .34], [.10, .55, .35, .24]]
+  };
+  // место в поле ← бумага коллажа (data-gl): большая слева, малая справа сверху, большая в центре, нижняя
+  const БУМАГА = [0, 2, 1, 3];
+  const картинки = [null, null, null, null];   // по data-gl: { src, img|null }
+  const кэш = new Map();
+  const стена = $('hWall'), слоиСтены = [...стена.querySelectorAll('i')], слоиШапки = [...document.querySelectorAll('.tb-bg>.h-l')];
+  let верхний = -1, поле = null, очередь = 0, грязно = true, расклад = '', анимация = 0;
+  const холст = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const тише = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const видна = () => !$('page').hidden && !$('home').hidden;
+  const W = () => document.documentElement.clientWidth || innerWidth;
+  function высотаПоля() {
+    const h = $('home'), cs = getComputedStyle($('page'));
+    const низ = h.getBoundingClientRect().bottom + scrollY + (parseFloat(getComputedStyle(h).marginBottom) || 0) + (parseFloat(cs.rowGap) || 0);
+    return Math.ceil(низ + 170);
+  }
+
+  // ---- картинки ----
+  function читается(img) {
+    try { const c = холст(1, 1).getContext('2d'); c.drawImage(img, 0, 0, 1, 1); c.getImageData(0, 0, 1, 1); return true; } catch { return false; }
+  }
+  function загрузить(src) {
+    return new Promise(ok => {
+      const img = new Image();
+      if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+      img.onload = () => ok(img.naturalWidth && читается(img) ? img : null);
+      img.onerror = () => ok(null);
+      img.src = src;
+    });
+  }
+  function картинка(gl, src) {
+    if (картинки[gl] && картинки[gl].src === src) return картинки[gl].ждём;
+    const запись = { src, img: null };
+    запись.ждём = загрузить(src).then(img => { запись.img = img; });
+    картинки[gl] = запись;
+    return запись.ждём;
+  }
+
+  // ---- поле: ровно прототип ----
+  function cover(ctx, img, x, y, w, h) { const k = Math.max(w / img.width, h / img.height); ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); ctx.restore(); }
+  function paint(images, w, h, blur, iw) {
+    const c = холст(w, h), x = c.getContext('2d'); x.fillStyle = '#1b1b1d'; x.fillRect(0, 0, w, h);
+    const layout = innerWidth <= 760 ? РАСКЛАДКА.телефон : РАСКЛАДКА.стол;
+    for (let i = 0; i < 4; i++) { if (!images[i]) continue; const [a, b, d, e] = layout[i]; cover(x, images[i], a * w, b * h, d * w, e * h); }
+    const mk = b => { const o = холст(w, h), ox = o.getContext('2d'); ox.fillStyle = '#1b1b1d'; ox.fillRect(0, 0, w, h); ox.filter = `blur(${b}px) saturate(1.5)`; ox.drawImage(c, 0, 0); return ox.getImageData(0, 0, w, h).data; };
+    return [mk(70 * w / iw), mk(blur * w / iw)];
+  }
+  function построить(images, iw, height) {
+    const strength = 1, blur = 85;
+    const w = Math.min(420, iw), h = Math.max(1, Math.round(w * height / iw)), out = холст(w, h), ox = out.getContext('2d'), data = ox.createImageData(w, h);
+    const [edge, center] = paint(images, w, h, blur, iw);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, fx = x / (w - 1), fy = y / (h - 1), r = Math.hypot((fx - .72) / .58, (fy - .38) / .75), t = .94 * (1 - smooth(.08, 1, r));
+      const side = innerWidth <= 760 ? .65 : .22 + .78 * smooth(.22, .78, fx), fade = 1 - smooth(.62, 1, fy), alpha = lim(.52 * .66 * strength * side * fade, 0, .65);
+      for (let k = 0; k < 3; k++) data.data[i + k] = lerp(BASE[k], lerp(edge[i + k], center[i + k], t), alpha);
+      data.data[i + 3] = 255;
+    }
+    ox.putImageData(data, 0, 0);
+    return { w, h, height, iw, data: data.data, url: out.toDataURL('image/png') };
+  }
+
+  // ---- плашки ----
+  const NEUTRAL = rgbLab(46, 46, 51);
+  function цвет(p) {
+    const C = Math.min(.045, chroma(p) * .8), L = lim(p[0] + .045, .27, .40), d = tone(p, L, C), a = mixLab(NEUTRAL, tone(p, NEUTRAL[0], C * .55), .65);
+    return mixLab(d, a, .5);
+  }
+  const ХВОСТ = цвет(rgbLab(...BASE));
+  const css = lab => 'rgb(' + labRGB(...lab).join(',') + ')';
+  function sample(f, x, y) { const i = (Math.round(lim(y / f.height) * (f.h - 1)) * f.w + Math.round(lim(x / f.iw) * (f.w - 1))) * 4; return rgbLab(f.data[i], f.data[i + 1], f.data[i + 2]); }
+  function плашки() {
+    const p = [$('hExplore'), $('hForm'), ...document.querySelectorAll('#hQuick button'), $('featureCard'), $('view'), ...document.querySelectorAll('#grid>.card')];
+    return p.filter(el => el && el.getClientRects().length);
+  }
+  function цветаПлашек(f) {
+    const итог = new Map();
+    for (const el of плашки()) {
+      const r = el.getBoundingClientRect();
+      if (r.top + scrollY >= f.height) continue;   // ниже поля — общий --h-tail
+      const pts = [];
+      for (const x of [.15, .5, .85]) for (const y of [.15, .5, .85]) pts.push(sample(f, r.left + r.width * x, r.top + scrollY + r.height * y));
+      итог.set(el, [0, 1, 2].map(k => pts.reduce((a, q) => a + q[k], 0) / pts.length));
+    }
+    return итог;
+  }
+  // плашки переходят к новому цвету за то же время, что и поле, — в OKLab
+  const былЦвет = new WeakMap();
+  let покрашены = new Set();
+  function красить(цели, мс) {
+    cancelAnimationFrame(анимация);
+    for (const el of покрашены) if (!цели.has(el)) { el.style.removeProperty('--h-panel'); былЦвет.delete(el); }
+    покрашены = new Set(цели.keys());
+    const пары = [...цели].map(([el, p]) => [el, цвет(p)]).map(([el, к]) => [el, былЦвет.get(el) || к, к]);
+    const шаг = t => { for (const [el, от, к] of пары) { const v = mixLab(от, к, t); былЦвет.set(el, v); el.style.setProperty('--h-panel', css(v)); } };
+    if (!мс) return шаг(1);
+    const t0 = performance.now(), ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+    const кадр = now => { const x = Math.min(1, (now - t0) / мс); шаг(ease(x)); if (x < 1) анимация = requestAnimationFrame(кадр); };
+    анимация = requestAnimationFrame(кадр);
+  }
+  function снятьПлашки() { cancelAnimationFrame(анимация); for (const el of покрашены) { el.style.removeProperty('--h-panel'); былЦвет.delete(el); } покрашены = new Set(); }
+
+  // ---- слои: новое поле проявляется поверх старого ----
+  function показать(f, мс) {
+    const s = document.body.style;
+    s.setProperty('--h-field-h', f.height + 'px');
+    s.setProperty('--h-tail', css(ХВОСТ));
+    const новый = верхний === 0 ? 1 : 0, был = верхний;
+    for (const слои of [слоиСтены, слоиШапки]) {
+      const н = слои[новый], с = слои[был];
+      н.style.setProperty('--w', `url("${f.url}")`);
+      н.style.transition = 'none'; н.style.opacity = 0; н.style.zIndex = 2;
+      if (с) { с.style.transition = 'none'; с.style.opacity = мс ? 1 : 0; с.style.zIndex = 1; }
+      void н.offsetWidth;
+      н.style.transition = мс ? `opacity ${мс}ms ease-in-out` : 'none';
+      н.style.opacity = 1;
+    }
+    верхний = новый;
+  }
+
+  async function обновить(плавно) {
+    const мой = ++очередь;
+    if (!видна()) { грязно = true; return; }
+    const iw = W(), height = высотаПоля();
+    const imgs = await Promise.all([0, 1, 2, 3].map(async gl => {
+      // свою запись слот ставит заранее, ещё до смены картинки на бумаге
+      const a = document.querySelector(`#hStage .paper[data-gl="${gl}"] img`);
+      if (!картинки[gl] && a) картинка(gl, a.getAttribute('src'));
+      if (картинки[gl]) await картинки[gl].ждём;
+      return картинки[gl] && картинки[gl].img;
+    }));
+    if (мой !== очередь || !видна()) return;
+    const images = БУМАГА.map(gl => imgs[gl]);
+    const ключ = [картинки.map(k => k && k.src.slice(-80)).join('|'), iw, height, innerWidth <= 760].join('|');
+    let f = кэш.get(ключ);
+    if (!f) {
+      f = построить(images, iw, height);
+      кэш.set(ключ, f);
+      if (кэш.size > 12) кэш.delete(кэш.keys().next().value);
+    }
+    const мс = тише.matches ? 0 : плавно ? ПЕРЕХОД : (поле ? 0 : ПЕРВЫЙ);
+    const тот = поле === f;
+    поле = f; грязно = false; расклад = [iw, height].join('|');
+    if (!тот) показать(f, мс);
+    document.body.classList.add('home-i8');
+    красить(цветаПлашек(f), мс);
+  }
+
+  // обложка на бумаге сменилась — поле перетекает к новой
+  function слот(gl, src) { картинка(gl, src).then(() => обновить(true)); }
+  // только плашки (каталог перерисовался): поле то же
+  let плашкиКадр = 0;
+  function перекрасить() {
+    if (плашкиКадр) return;
+    плашкиКадр = requestAnimationFrame(() => { плашкиКадр = 0; if (поле && видна() && document.body.classList.contains('home-i8')) красить(цветаПлашек(поле), 0); });
+  }
+  let размерТаймер = 0;
+  function размер() {
+    clearTimeout(размерТаймер);
+    размерТаймер = setTimeout(() => { if (!видна()) { грязно = true; return; } if (грязно || [W(), высотаПоля()].join('|') !== расклад) обновить(false); else перекрасить(); }, 150);
+  }
+  function показ() {
+    if (видна()) { if (грязно || !поле) обновить(false); else { document.body.classList.add('home-i8'); перекрасить(); размер(); } }
+    else { document.body.classList.remove('home-i8'); снятьПлашки(); }
+  }
+  function пуск() {
+    window.addEventListener('resize', размер);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(размер).observe($('home'));
+    const скрыт = new MutationObserver(показ);
+    скрыт.observe($('page'), { attributes: true, attributeFilter: ['hidden'] });
+    скрыт.observe($('home'), { attributes: true, attributeFilter: ['hidden'] });
+    const состав = new MutationObserver(перекрасить);
+    состав.observe($('grid'), { childList: true });
+    состав.observe($('hQuick'), { childList: true, subtree: true });
+    // шрифт доехал — геометрия сдвинулась
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(размер);
+    обновить(false).catch(e => console.warn('Home I.8:', e));
+  }
+  return { пуск, слот, обновить, перекрасить, get поле() { return поле; } };
 })();
 
 function разборОбложки(img) {
@@ -18556,6 +18807,7 @@ function коллажСмена() {
     im.onload = () => {
       if (a.matches(':hover') || a === document.activeElement) return;
       a.classList.add('swap');
+      ГЛ_ОКРАС.слот(i, адрес);   // цветовое поле главной перетекает к новой обложке
       setTimeout(() => {
         const img = a.querySelector('img');
         img.src = адрес;
@@ -18889,6 +19141,7 @@ function главнаяПульт() {
   new IntersectionObserver(es => { ГЛ.главнаяВидна = es[0].isIntersecting; }).observe($('home'));
   лапка();
   setTimeout(коллажСмена, КОЛЛАЖ_ШАГ);
+  try { ГЛ_ОКРАС.пуск(); } catch (e) { console.warn('Home I.8:', e); }
 
   $('navHome').addEventListener('click', e => {
     if (location.hash !== '' && location.hash !== '#') return;
