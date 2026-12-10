@@ -1715,6 +1715,10 @@ input[type="search"]::-webkit-search-cancel-button:hover{opacity:1}
 .sg b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg small{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg .rt{flex:none;font:600 11px var(--m);color:var(--tc)}
+.sg-fix{display:block;width:100%;text-align:left;padding:9px 11px;border-radius:9px;color:var(--dim);font-size:13.5px}
+.sg-fix b{color:var(--brand-hi);font-weight:600}
+.sg-fix:hover,.sg-fix:focus-visible{background:var(--pop-hover,rgba(255,255,255,.06));color:#fff}
+.linkish{color:var(--brand-hi);font:inherit;text-decoration:underline;text-underline-offset:3px}
 .sg-all{display:block;width:100%;margin-top:5px;padding:11px 11px 5px;border-top:1px solid var(--pop-line);
   color:var(--brand-hi);font-size:12px;font-weight:600;text-align:left}
 .quick{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;
@@ -12858,8 +12862,41 @@ const слова = s => String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(
    «paradox», которых в архиве полторы сотни. */
 const ИЕРОГЛИФ = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/u;
 
-const FQ = { слова: [], плоский: '', есть: false, мягко: false };
+const FQ = { слова: [], ск: [], плоский: '', есть: false, мягко: false };
 let ЗАПРОС_КЭШ = null;
+
+/* Скелет слова — одно написание на кириллицу и латиницу: «кенши йонезу»
+   и «Kenshi Yonezu», «korol i shut» и «Король и Шут», «лиза» и «LiSA»
+   дают одно и то же. Всё переводится в латиницу, а то, что пишут
+   по-разному на слух (y/j/й, z/s, c/k, kh/х, двойные буквы), сводится к
+   одному. Иероглифы и цифры не трогаются. Скелет грубый нарочно: он
+   нужен только для того, чтобы найти, а порядок выдачи (вес()) первыми
+   ставит самые точные совпадения. */
+const ЛАТ = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'io', ж: 'zh', з: 'z', и: 'i', й: 'i',
+  к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h',
+  ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'iu', я: 'ia', і: 'i', ї: 'i', є: 'e' };
+const скелетКэш = new Map();
+function скелет(w) {
+  let v = скелетКэш.get(w);
+  if (v !== undefined) return v;
+  let s = '';
+  for (const ch of w) s += ЛАТ[ch] ?? ch;
+  v = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/shch|sch/g, 'sh').replace(/ck/g, 'k').replace(/kh/g, 'h').replace(/ph/g, 'f')
+    .replace(/c(?!h)/g, 'k').replace(/q/g, 'k').replace(/x/g, 'ks').replace(/w/g, 'v')
+    .replace(/[yj]/g, 'i').replace(/z/g, 's').replace(/(\p{L})\1+/gu, '$1');
+  скелетКэш.set(w, v);
+  return v;
+}
+const скелеты = r => r.ск || (r.ск = r.слова.map(скелет));
+
+/* Разобранный запрос: слова, их скелеты и всё слитно. Один и тот же
+   разбор у каталога (FQ) и у подсказок под полем — иначе подсказка
+   говорила «ничего», а Enter находил трек. */
+function запрос(q) {
+  const w = слова(q);
+  return { слова: w, ск: w.map(скелет), плоский: String(q).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), q: String(q).trim().toLowerCase() };
+}
 
 function совпало(r, t, где) {
   return ИЕРОГЛИФ.test(t) ? r.search.includes(t) : где.some(w => w.startsWith(t));
@@ -12868,8 +12905,8 @@ function совпало(r, t, где) {
    и «KICK BACK» у другого — одна и та же песня. Поэтому пробуем ещё
    и склейку: запрос без пробелов против слов и против соседних пар.
    Начало слова при этом остаётся началом слова. */
-function склейкой(r) {
-  const t = FQ.плоский;
+function склейкой(r, z = FQ) {
+  const t = z.плоский;
   if (t.length < 4) return false;
   const w = r.слова;
   for (let i = 0; i < w.length; i++) {
@@ -12878,7 +12915,72 @@ function склейкой(r) {
   }
   return false;
 }
-const строго = r => FQ.слова.every(t => совпало(r, t, r.слова)) || склейкой(r);
+/* По началу слова — как есть или скелетом (другая азбука, другое
+   написание на слух). */
+const строго = (r, z = FQ) =>
+  z.слова.every((t, i) => совпало(r, t, r.слова) || (!ИЕРОГЛИФ.test(t) && скелеты(r).some(w => w.startsWith(z.ск[i])))) ||
+  склейкой(r, z);
+/* Мягкий заход — кусок строки где угодно. */
+const мягко = (r, z = FQ) => r.search.includes(z.q) || (z.плоский.length >= 4 && r.searchFlat.includes(z.плоский));
+
+/* Опечатка: «megalovenia», «bohemain rapsody». Когда не нашлось ничего,
+   ищем для каждого слова запроса ближайшее слово архива (одна-две
+   буквы, перестановка соседних — одна) и предлагаем исправленный
+   запрос — только если по нему что-то есть. Словарь строится один
+   раз, при первой опечатке. */
+let СЛОВАРЬ = null;
+function словарь() {
+  if (СЛОВАРЬ && СЛОВАРЬ.n === CAT.length) return СЛОВАРЬ;
+  const м = new Map();
+  CAT.forEach(r => r.слова.forEach(w => {
+    if (w.length < 3 || ИЕРОГЛИФ.test(w)) return;
+    const e = м.get(w); e ? e.n++ : м.set(w, { w, ск: скелет(w), n: 1 });
+  }));
+  СЛОВАРЬ = { n: CAT.length, слова: [...м.values()] };
+  return СЛОВАРЬ;
+}
+function расстояние(a, b, предел) {
+  if (Math.abs(a.length - b.length) > предел) return предел + 1;
+  const d = [];
+  for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let мин = Infinity;
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, d[i - 2][j - 2] + 1);
+      d[i][j] = v; if (v < мин) мин = v;
+    }
+    if (мин > предел) return предел + 1;
+  }
+  return d[a.length][b.length];
+}
+function исправить(q) {
+  const z = запрос(q);
+  if (!z.слова.length) return '';
+  const сл = словарь().слова;
+  let было = false;
+  const новые = z.слова.map((t, i) => {
+    const ск = z.ск[i];
+    // Слово, которое в архиве есть целиком, не трогаем; недописанное
+    // («megalov») тоже — у него есть продолжение, и ищется оно и так.
+    if (t.length < 3 || ИЕРОГЛИФ.test(t) || сл.some(e => e.ск === ск) || (t.length >= 5 && сл.some(e => e.ск.startsWith(ск)))) return t;
+    const предел = t.length <= 5 ? 1 : 2;
+    let лучший = null, лд = предел + 1;
+    for (const e of сл) {
+      const d = расстояние(ск, e.ск, предел);
+      if (d < лд || (d === лд && лучший && e.n > лучший.n)) { лд = d; лучший = e; }
+    }
+    if (!лучший || лд > предел) return t;
+    было = true;
+    return лучший.w;
+  });
+  if (!было) return '';
+  const итог = новые.join(' ');
+  const zz = запрос(итог);
+  return CAT.some(r => строго(r, zz)) ? итог : '';
+}
 
 /* Мягкий заход — тот самый прежний поиск по любому куску строки.
    Включаем его, только когда по началу слова не нашлось совсем
@@ -12888,10 +12990,9 @@ function разборЗапроса() {
   const ключ = F.q + '|' + CAT.length;
   if (ЗАПРОС_КЭШ === ключ) return;
   ЗАПРОС_КЭШ = ключ;
-  FQ.слова = слова(F.q);
-  FQ.плоский = F.q.replace(/[^\p{L}\p{N}]+/gu, '');
+  Object.assign(FQ, запрос(F.q));
   FQ.есть = FQ.слова.length > 0;
-  FQ.мягко = FQ.есть && !CAT.some(строго);
+  FQ.мягко = FQ.есть && !CAT.some(r => строго(r));
 }
 применить();
 
@@ -13422,9 +13523,7 @@ function фактыИз(текст) {
 function match(r, skip) {
   if (КОЛЛ && !вКоллекции(r)) return false;
   if (FQ.есть) {
-    const ok = FQ.мягко
-      ? (r.search.includes(F.q) || (FQ.плоский.length >= 4 && r.searchFlat.includes(FQ.плоский)))
-      : строго(r);
+    const ok = FQ.мягко ? мягко(r) : строго(r);
     if (!ok) return false;
   }
   /* У склеенного трека столько оценок и эфиров, сколько разносов.
@@ -13526,14 +13625,32 @@ function сортНаправление() {
   b.setAttribute('aria-label', 'Порядок сортировки: ' + сортПорядок() + '. Перевернуть');
 }
 
-/* Насколько запрос попал в самого исполнителя: 0 — имя целиком,
-   1 — все слова запроса нашлись в имени, 2 — совпало где-то ещё.
-   По «Ado» сначала идут сто пять треков Ado, а уже потом чужие
-   «Adore» и «Adolescence». */
-function вес(r) {
-  if (!FQ.есть) return 0;
-  if ((r.artist || '').toLowerCase() === F.q) return 0;
-  return FQ.слова.every(t => совпало(r, t, r.словаИсп)) ? 1 : 2;
+/* Насколько точно запрос попал в трек — меньше значит выше в выдаче:
+   0 — название, исполнитель или «исполнитель — название» целиком;
+   1 — название начинается с запроса;
+   2 — все слова запроса в имени исполнителя;
+   3 — все слова запроса в названии;
+   4 — совпало где-то ещё (заказчик, перевод в {}, вселенная).
+   Сравниваются скелеты, так что «кино» — то же, что «Кино». Без
+   этого Linkin Park — In the End стоял 30-м из 30 по «in the end»:
+   выше шли «In the Balance» и слово «ending». По «Ado» сначала идут
+   треки Ado, а уже потом чужие «Adore» и «Adolescence». */
+const скСлова = s => слова(s).map(скелет);
+/* Стоит один запрос, без галочек: пустой выдаче тогда нечего советовать
+   про фильтры. */
+const толькоЗапрос = () => FQ.есть && ПОЛЯ.every(k => !F[k].size);
+function вес(r, z = FQ) {
+  if (!z.слова.length) return 0;
+  const q = z.ск.join(' ');
+  const наз = r.скНаз || (r.скНаз = скСлова(r.title || ''));
+  const исп = r.скИсп || (r.скИсп = скСлова(r.artist || ''));
+  const н = наз.join(' '), и = исп.join(' ');
+  if (н === q || и === q || (и + ' ' + н) === q) return 0;
+  if (н.startsWith(q)) return 1;
+  const есть = (где, t) => где.some(w => w.startsWith(t));
+  if (z.ск.every(t => есть(исп, t))) return 2;
+  if (z.ск.every(t => есть(наз, t))) return 3;
+  return 4;
 }
 
 function rows() {
@@ -14718,11 +14835,23 @@ function render(keep) {
           ? '<h3>В избранном пока пусто</h3><p>Добавь трек сердечком на обложке в каталоге — он появится здесь.</p>'
           : '<h3>Оценок пока нет</h3><p>Их ставят в каталоге — шкала на обложке — или на странице трека. Каждый оценённый трек появится здесь.</p>') +
         '<a class="btn" href="#base" style="text-decoration:none">В каталог</a>'
-      : '<h3>Под такой отбор ничего нет</h3>' +
+      : толькоЗапрос()
+        ? (() => {
+            const испр = исправить(F.q);
+            return '<h3>По запросу «' + esc(F.q) + '» ничего нет</h3>' +
+              (испр ? '<p>Возможно, ты искал <button class="linkish" data-fix="' + esc(испр) + '">«' + esc(испр) + '»</button>?</p>' : '') +
+              '<p>Поиск идёт по началу слова: исполнитель, название, кто заказал. Можно писать и русскими буквами, и латиницей.</p>' +
+              '<button class="btn" data-clear>Очистить поиск</button>';
+          })()
+        : '<h3>Под такой отбор ничего нет</h3>' +
         '<p>Такого сочетания ' + (КОЛЛ ? 'в этой выборке' : 'в архиве') + ' не случилось. Сними лишний фильтр — цифры рядом с пунктами показывают, сколько за каждым стоит.</p>' +
         '<button class="btn">Сбросить отбор</button>';
-    const сброс = e.querySelector('button');
-    if (сброс) сброс.addEventListener('click', reset);
+    const сброс = e.querySelector('button.btn:not([data-clear])');
+    if (сброс && !нетСвоего) сброс.addEventListener('click', reset);
+    const чист = e.querySelector('[data-clear]');
+    if (чист) чист.addEventListener('click', () => { F.q = ''; $('q').value = ''; rail(); render(); });
+    const фикс = e.querySelector('[data-fix]');
+    if (фикс) фикс.addEventListener('click', () => { F.q = фикс.dataset.fix.toLowerCase(); $('q').value = фикс.dataset.fix; rail(); render(); });
     grid.append(e);
   } else {
     const frag = document.createDocumentFragment();
@@ -19139,9 +19268,17 @@ function подсказчик(поле, box, обёртка, искатьВсё)
     const q = поле.value.trim();
     const w = слова(q);
     if (!w.length || !CAT.length || document.activeElement !== поле) return скрыть();
-    П.список = CAT.filter(r => w.every(t => совпало(r, t, r.слова))).slice(0, 5);
+    // Тот же поиск, что у каталога: по началу слова и скелетом, не
+    // нашлось — по куску строки; точные совпадения первыми.
+    const z = запрос(q);
+    let найдено = CAT.filter(r => строго(r, z)), часть = false;
+    if (!найдено.length) { найдено = CAT.filter(r => мягко(r, z)); часть = найдено.length > 0; }
+    const вз = new Map(найдено.map(r => [r, вес(r, z)]));
+    П.список = найдено.sort((a, b) => вз.get(a) - вз.get(b)).slice(0, 5);
     П.выбор = -1;
-    box.innerHTML = '<div class="sg-t">' + (П.список.length ? 'Совпадения в каталоге' : 'Ничего не нашлось по началу слова') + '</div>' +
+    const испр = П.список.length ? '' : исправить(q);
+    box.innerHTML = '<div class="sg-t">' + (П.список.length ? (часть ? 'Совпадения по части слова' : 'Совпадения в каталоге') : 'Ничего не нашлось') + '</div>' +
+      (испр ? '<button type="button" class="sg-fix" data-q="' + esc(испр) + '">Возможно, ты искал «<b>' + esc(испр) + '</b>»</button>' : '') +
       П.список.map(r => '<a class="sg" href="' + trackHref(r) + '"><span class="th">' + covHtml(r) + '</span>' +
         '<span class="tx"><b>' + esc(r.title) + '</b><small>' + esc(r.artist) + '</small></span>' +
         '<span class="rt" style="--tc:' + tColor(r.rate) + '">' + esc(r.rate ? r.rate.label : '') + '</span></a>').join('') +
@@ -19166,7 +19303,10 @@ function подсказчик(поле, box, обёртка, искатьВсё)
       if (r) { e.preventDefault(); e.stopImmediatePropagation(); openTrack(r); }
     }
   });
+  box.addEventListener('mousedown', e => { if (e.target.closest('.sg-fix')) e.preventDefault(); });
   box.addEventListener('click', e => {
+    const испр = e.target.closest('.sg-fix');
+    if (испр) { поле.value = испр.dataset.q; поле.focus(); показать(); return; }
     if (e.target.closest('.sg-all')) { скрыть(); искатьВсё(поле.value); }
     else if (e.target.closest('.sg')) скрыть();
   });
