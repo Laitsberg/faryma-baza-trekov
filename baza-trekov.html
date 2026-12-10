@@ -898,7 +898,8 @@ button.aa:hover{color:var(--brand-hi)}
   z-index:-1;overflow:hidden;pointer-events:none}
 .h-wall>i,.tb-bg>.h-l{position:absolute;inset:0;opacity:0;background-repeat:no-repeat}
 .h-wall>i{background-image:var(--w);background-position:center top;background-size:100% 100%}
-.h-wall>b{position:absolute;inset:0;background:var(--d-noise-image) repeat;mix-blend-mode:soft-light;opacity:.1;
+/* z-index 3: слои поля стоят на 1 и 2 (новое проявляется поверх старого), зерно — над обоими. */
+.h-wall>b{position:absolute;inset:0;z-index:3;background:var(--d-noise-image) repeat;mix-blend-mode:soft-light;opacity:.1;
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%);
           mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)}
 /* Шапка — верх того же поля под нейтральной вуалью и своё зерно 12%.
@@ -907,7 +908,7 @@ button.aa:hover{color:var(--brand-hi)}
 .home-i8 .tb-bg{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .home-i8 .tb-bg>.h-l{display:block;background-image:linear-gradient(rgba(20,20,22,.76),rgba(20,20,22,.76)),var(--w);
   background-position:center top,center top;background-size:100% var(--h-field-h,820px),100% var(--h-field-h,820px)}
-.home-i8 .tb-bg>.h-g{display:block;position:absolute;inset:0;background:var(--d-noise-image) repeat;opacity:.12;
+.home-i8 .tb-bg>.h-g{display:block;position:absolute;inset:0;z-index:3;background:var(--d-noise-image) repeat;opacity:.12;
   mix-blend-mode:soft-light;box-shadow:inset 0 -1px 0 rgba(255,255,255,.05)}
 /* Свечение за коллажем — до поля; при поле его нет, как в прототипе. */
 .home-i8 .home::before{content:none}
