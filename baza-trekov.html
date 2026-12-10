@@ -570,6 +570,15 @@ button.aa:hover{color:var(--brand-hi)}
   text-transform:uppercase}
 .mhd h2{font:700 19px/1.25 var(--d);margin:7px 0 3px}
 .mhd p{margin:0;color:var(--dim);font-size:13.5px}
+.mbox.faq{max-height:calc(100vh - 40px);overflow:auto}
+.faq-l{margin:0}
+.to-base{color:var(--brand-hi);white-space:nowrap}
+.faq-l dt{font-weight:600;margin-top:16px}
+.faq-l dt:first-child{margin-top:0}
+.faq-l dd{margin:5px 0 0;color:var(--dim);font-size:14px;line-height:1.55}
+.faq-sc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.faq-sc i{font-style:normal;font-size:12.5px;padding:3px 9px;border-radius:6px;color:#fff;
+  background:color-mix(in srgb,var(--c) 30%,transparent);border-left:3px solid var(--c)}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
 .field label{font-size:12.5px;color:var(--dim)}
 .field input{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:9px 11px}
@@ -3229,7 +3238,7 @@ button.zk-name:hover{color:var(--brand)}
    <a href="#base" id="navBase">база треков</a>
    <a href="#fun" id="navFun">прикольчики</a>
    <a href="#zakaz" id="navZakaz">заказочная</a>
-   <a href="#">FAQ</a>
+   <a href="#" id="navFaq" aria-haspopup="dialog">FAQ</a>
   </nav>
 
   <!-- Уведомления: ответы на свои комментарии и решения по заявкам.
@@ -3590,6 +3599,35 @@ button.zk-name:hover{color:var(--brand)}
    <button type="button" class="btn ghost" data-close>Позже</button>
    <button type="button" class="tw-in" data-login></button>
   </div>
+ </div>
+</div>
+
+<!-- FAQ: коротко, что это за сайт и что значат слова на нём. Только то,
+     что сайт делает на самом деле: как оформить заказ, здесь не сказано —
+     этого сайт не знает. -->
+<div class="modal" id="mFaq" hidden>
+ <div class="mbox faq" role="dialog" aria-modal="true" aria-labelledby="faqTitle">
+  <button class="mx" data-close aria-label="Закрыть">✕</button>
+  <div class="mhd">
+   <div class="k" style="color:var(--brand-hi)">FAQ</div>
+   <h2 id="faqTitle">Что здесь происходит</h2>
+  </div>
+  <dl class="faq-l">
+   <dt>Что это за сайт?</dt>
+   <dd>Архив разносов: на стриме композитор слушает треки, которые заказали зрители, разбирает их («разносит») и ставит оценку. Здесь каждый такой трек — со своей оценкой композитора, записью эфира, оригиналом и фактами.</dd>
+   <dt>Что значат «атлична», «нормас» и остальные?</dt>
+   <dd>Это шкала композитора, от лучшего к худшему:
+    <span class="faq-sc"><i style="--c:var(--t-gen)">гениально</i><i style="--c:var(--t-atl)">атлична</i><i style="--c:var(--t-hor)">хорошечно</i><i style="--c:var(--t-nor)">нормас</i><i style="--c:var(--t-nut)">ну такое</i><i style="--c:var(--t-krin)">кринж-контент</i></span>
+    К ступени бывает плюс или минус: «хорошечно+» чуть выше «хорошечно», «хорошечно--» — ниже. На карточках ступени сокращены: ген, атл, хор, нор, нут, крин.</dd>
+   <dt>Чем оценка композера отличается от оценки пользователей?</dt>
+   <dd>Оценку композера ставит композитор на стриме. Оценка пользователей — средняя по зрителям, которые оценили трек на сайте и не скрыли свои оценки; в скобках — сколько голосов.</dd>
+   <dt>Как поставить свою оценку?</dt>
+   <dd>Войти через Twitch и нажать квадратик шкалы — на карточке в каталоге (на компьютере — наведи на обложку) или на странице трека под шапкой. Оценённые треки собираются в личном кабинете, в «моей музыке».</dd>
+   <dt>Что значат «×2» и облачко на обложке?</dt>
+   <dd>«×2» — трек разносили больше одного раза, каждый разнос лежит на странице трека. Облачко — комментарии зрителей к треку.</dd>
+   <dt>Зачем входить?</dt>
+   <dd>Оценки, сердечки и комментарии остаются за тобой на любом устройстве, их видят другие зрители, а в заказочной видно, кто ещё хочет заказать тот же трек.</dd>
+  </dl>
  </div>
 </div>
 
@@ -12912,7 +12950,10 @@ const ЖИВЫЕ = {
   факты:   ['https://raw.githubusercontent.com/Laitsberg/faryma-baza-trekov/main/facts.json']
 };
 
-let СВЕЖО = false;      // удалось ли подтянуть таблицу с сайта статистики
+let СВЕЖО = false;
+/* Свежая таблица ещё в пути: ссылка на трек, которого нет во встроенной
+   копии, ждёт её, а не говорит сразу «такого трека нет». */
+let ТАБЛИЦА_ЕДЕТ = true;      // удалось ли подтянуть таблицу с сайта статистики
 let ДАТА_АРХИВА = '';   // на какой день архив, по записям истории
 
 /* Пробуем адреса по очереди. Молчим при неудаче: нет сети или файл
@@ -12957,6 +12998,10 @@ function разобрать(csv, снова) {
 
 async function подтянуть() {
   const csv = await достать(ЖИВЫЕ.csv);
+  ТАБЛИЦА_ЕДЕТ = false;
+  // Не доехала или та же — а ссылка вела на трек, которого во встроенной
+  // копии нет: теперь уже можно сказать, что его не нашлось.
+  if ((!csv || csv === CSV_INLINE) && !T.r && /^#t=/.test(location.hash)) route();
   if (csv && csv !== CSV_INLINE) {
     const было = CAT.length;
     разобрать(csv, true);
@@ -13180,6 +13225,9 @@ function build(raw, снова) {
       const свежий = CAT.find(x => x.key === T.r.key);
       if (свежий) { T.r = свежий; drawTrack(); }
     }
+    // Ссылка вела на свежий трек, которого во встроенной копии не было, —
+    // он только что доехал: открываем его.
+    if (!T.r && /^#t=/.test(location.hash)) return route();
     if (!$('page').hidden) главная();
     if (!$('opage').hidden) showRate();
     if (!$('mpage').hidden) drawMe();
@@ -14963,6 +15011,21 @@ let BACK_Y = 0;
 try { history.scrollRestoration = 'manual'; } catch {}
 
 const trackHref = r => '#t=' + encodeURIComponent(r.key);
+
+/* Прокрутка страницы трека живёт в самой записи истории (history.state.y):
+   ушёл в похожий трек и нажал «назад» — вернулся туда же, где читал, а не
+   в начало. Новая запись (переход по ссылке) пустая — она открывается
+   сверху. Пишем, только пока на экране тот трек, чей это адрес: в миг
+   перехода адрес уже новый, а прокрутка ещё старая. */
+let ПРОКР_ТАЙМЕР = 0;
+window.addEventListener('scroll', () => {
+  clearTimeout(ПРОКР_ТАЙМЕР);
+  ПРОКР_ТАЙМЕР = setTimeout(() => {
+    if (!T.r || $('tpage').hidden) return;
+    if (location.hash.split('&')[0] !== trackHref(T.r)) return;
+    try { history.replaceState(Object.assign({}, history.state, { y: Math.round(window.scrollY) }), ''); } catch {}
+  }, 150);
+}, { passive: true });
 const openTrack = r => { location.hash = trackHref(r); };
 
 /* Дата эфира собрана в UTC (Date.UTC в parseDate) — читаем её так же,
@@ -15017,9 +15080,28 @@ function route() {
     // в эфире, — тогда ищем по прежнему виду ключа.
     r = CAT.find(x => x.key === key) ||
         CAT.find(x => (x.streamNum ?? '?') + '|' + x.full === key) || null;
-    if (!r) toast('Такого трека в базе нет');
+    // Встроенная копия старше свежей таблицы: трека из последних эфиров
+    // в ней нет. Ждём таблицу молча — build() позовёт route() ещё раз.
+    if (!r && ТАБЛИЦА_ЕДЕТ) return showCatalog();
+    if (!r) return трекНеНайден(key);
   }
   r ? showTrack(r) : showCatalog();
+}
+
+/* Ссылку обрезал мессенджер или трек в таблице переименовали — ключа
+   нет. Вместо молчаливой главной говорим об этом и ищем по тому, что
+   из ключа разобралось: «эфир|номер|Исполнитель — Название». */
+function трекНеНайден(key) {
+  const слова = String(key).split('|').pop()
+    .replace(/[—–()\[\]{}.,;:!?"«»]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 5).join(' ');
+  toast(слова ? 'Трек по ссылке не найден — ищу похожее по названию' : 'Трек по ссылке не найден');
+  коллекция(null);
+  reset_soft();
+  F.q = слова.toLowerCase();
+  $('q').value = слова;
+  T.fresh = true;
+  try { history.replaceState(null, '', location.pathname + location.search + '#base'); } catch {}
+  showCatalog();
 }
 
 /* Какой пункт шапки подсвечен. Главная — корень, где над каталогом
@@ -15065,7 +15147,14 @@ function showTrack(r) {
   const тотЖе = $('tTalk').dataset.key === r.key;
   drawTrack();
   if (тотЖе && ОБЛ && ОБЛ.sb) комментарииЗагрузить(r.key);
+  const былY = history.state && history.state.y;
   window.scrollTo(0, 0);
+  // Вернулись «назад» на этот трек — туда же, где читали. Плееры и
+  // вкладки дорисовываются и растят страницу, поэтому ещё раз чуть позже.
+  if (былY && !T.кКомменту && !T.кКомментам) {
+    const в = () => { if (T.r === r) window.scrollTo(0, былY); };
+    в(); [120, 450].forEach(мс => setTimeout(() => { if (Math.abs(window.scrollY - былY) > 2) в(); }, мс));
+  }
   if (T.кКомменту) { T.кКомментам = false; кКомментуПрокрутить(); }
   // Пришли облачком с карточки — сразу к комментариям. Ещё раз чуть
   // позже: плееры и обложка над ними дорисовываются и сдвигают ленту.
@@ -15113,7 +15202,10 @@ function toCatalog(setup) {
   // Отбор ставим каталогу, а не «моей музыке» кабинета, если ушли из неё.
   коллекция(null);
   if (setup) { setup(); T.fresh = true; }
-  location.hash = '';
+  // На #base, а не в корень: в меню горит «база треков», и «назад»
+  // возвращает туда, откуда ушли.
+  if (location.hash === '#base') { T.fresh = false; showCatalog(); }
+  else location.hash = '#base';
 }
 
 /* ---------- обложка ---------- */
@@ -18714,6 +18806,12 @@ const витринаНаЭкране = () => !$('page').hidden &&
 /* Отбор с главной: если витрина уже на экране, адрес не меняется и
    hashchange не придёт — перерисовываем сами. */
 function вКаталог(setup) {
+  // С главной (корень) — отдельным шагом истории: «назад» после поиска
+  // возвращает на главную, а не уводит с сайта.
+  if (витринаНаЭкране() && location.hash !== '#base') {
+    setup(); T.fresh = true; location.hash = '#base';
+    return;
+  }
   if (витринаНаЭкране()) {
     setup(); rail(); render();
     window.scrollTo({ top: кКаталогу(), behavior: 'smooth' });
@@ -22397,7 +22495,8 @@ async function drawUser(login) {
   const адрес = location.hash;
   const пусто = текст => {
     $('uHero').innerHTML = '<div class="hero-text"><div class="hero-kicker">Профиль зрителя</div>' +
-      '<div class="hero-name none">' + esc(l || 'профиль') + '</div><div class="hero-bio">' + текст + '</div></div>';
+      '<div class="hero-name none">' + esc(l || 'профиль') + '</div><div class="hero-bio">' + текст +
+      (текст === 'загружаю…' ? '' : ' <a class="to-base" href="#base">← в каталог</a>') + '</div></div>';
   };
   $('uCrumb').textContent = l || 'профиль';
   $('uBody').innerHTML = '';
@@ -22595,7 +22694,8 @@ async function drawReview(id) {
   const пусто = текст => {
     фон('');
     $('rTrack').hidden = true;
-    $('rMain').innerHTML = '<span class="rv-k">' + ИК_ПЕРО + 'рецензия</span><p class="note" style="margin-top:12px">' + текст + '</p>';
+    $('rMain').innerHTML = '<span class="rv-k">' + ИК_ПЕРО + 'рецензия</span><p class="note" style="margin-top:12px">' + текст +
+      (текст === 'загружаю…' ? '' : ' <a class="to-base" href="#base">← в каталог</a>') + '</p>';
   };
   if (!ОБЛ.sb) return пусто(ОБЛ.состояние === 'грузится' ? 'загружаю…'
     : 'Рецензии видны на сайте, когда есть связь с сервером.');
@@ -24255,6 +24355,12 @@ document.addEventListener('keydown', e => {
 });
 
 window.addEventListener('hashchange', route);
+// FAQ — окно поверх любой страницы: адрес не меняется, «назад» не нужен.
+$('navFaq').addEventListener('click', e => {
+  e.preventDefault();
+  $('mFaq').hidden = false;
+  $('mFaq').querySelector('.mx').focus();
+});
 
 load();
 
