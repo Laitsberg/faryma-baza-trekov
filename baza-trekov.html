@@ -3207,6 +3207,48 @@ button.zk-name:hover{color:var(--brand)}
   .zk-toolbar .zk-btn{font-size:11px;padding:8px}
   .zk-two{grid-template-columns:1fr}
 }
+
+/* ---------- телефон: шапка, вкладки, пальцы (UX-тест, декабрь 2026) ----------
+   Шапка была в три ряда — колокольчик с аватаром одни на целой строке,
+   меню, поиск — и съедала пятую часть экрана (145–185 px из 844). Теперь
+   меню в первом ряду рядом с колокольчиком и аватаром, поиск во втором.
+   Меню шире экрана и листается вбок; край тает, пока есть что листать
+   (класс .end ставит JS), — иначе «заказочную» и FAQ не находили. При
+   прокрутке вниз первый ряд уезжает за край (html.tb-up), остаётся
+   поиск; вверх — возвращается. Высоту первого ряда считает JS (--tb-up). */
+@media(max-width:760px){
+  .tb{transition:transform .22s ease}
+  html.tb-up .tb{transform:translateY(calc(-1 * var(--tb-up,0px)))}
+  .tb-in{gap:8px 10px;padding-top:6px;padding-bottom:9px}
+  .nav{order:0;flex:1 1 0;min-width:0;gap:16px;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);
+    mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+  .nav::-webkit-scrollbar{display:none}
+  .nav.end{-webkit-mask-image:none;mask-image:none}
+  .nav a{padding:10px 0}
+  .bell-wrap,.ava{order:1}
+  .np{order:2}
+  .tb-search{order:3}
+  /* Вкладки трека липнут под шапкой: «Похожие» длиной в четыре экрана,
+     и к «Инфо» иначе листали две тысячи пикселей назад. */
+  #tTabs{position:sticky;top:var(--tb-vis,0px);z-index:6;background:rgba(18,18,20,.97);
+    margin-left:-4px;margin-right:-4px;transition:top .22s ease}
+  /* Прокрутили ниже самой вкладки (факты, мнение, комментарии) —
+     полоса больше не липнет: ей там нечего переключать. */
+  #tTabs.past{position:relative;top:auto}
+}
+/* Под палец — не меньше 40 px: иконки шапки, строки и «−» рельса,
+   «−» и «+» своей оценки. Значки при этом той же величины. */
+@media(pointer:coarse){
+  .tb-ic,.tb-ic.bell{width:40px;height:40px}
+  .tb .ava{width:40px;height:40px}
+  .opt{min-height:40px;padding-top:8px;padding-bottom:8px}
+  .opt-x{width:40px;height:40px;margin-left:6px}
+  .opt-only{padding:9px 10px}
+  .mine-pan .mod{width:46px;height:40px}
+  .mod{min-width:40px;min-height:36px}
+  .mode-sw button,.zk-tab{min-height:36px}
+}
 </style>
 <meta name="theme-color" content="#1B1B1D">
 </head>
@@ -19425,6 +19467,10 @@ function лапка() {
      сенсорном экране — пока раскрытый рельс просто стоит под ней.
      Сама лапка та же и выглядывает как раньше, как только рельс свободен. */
   const рельсЗанят = () => {
+    // Подсказки поиска открыты или в поле печатают — лапка встала бы
+    // поверх списка, и касание по треку било кота.
+    if (!$('qSuggest').hidden || !$('hSuggest').hidden ||
+        document.activeElement === $('q') || document.activeElement === $('hq')) return true;
     const р = $('rail');
     if (!р || !р.closest('#page')) return false;
     const к = р.getBoundingClientRect();
@@ -24495,6 +24541,72 @@ document.addEventListener('keydown', e => {
 });
 
 window.addEventListener('hashchange', route);
+let ШАПКА_ДЕРЖАТЬ = 0;   // до этого времени шапку не прячем и не показываем (своя прокрутка)
+/* Шапка на телефоне: при прокрутке вниз первый ряд (меню, колокольчик,
+   аватар) уезжает, остаётся поиск; вверх — возвращается. --tb-up —
+   сколько уезжает, --tb-vis — сколько шапки видно (по нему липнут
+   вкладки трека). Открыты подсказки, уведомления или фокус в поиске —
+   шапку не трогаем. */
+(() => {
+  const тел = matchMedia('(max-width:760px)');
+  const tb = document.querySelector('.tb'), nav = document.querySelector('.nav');
+  let былY = window.scrollY, вверх = 0, кадр = 0;
+  const вкладки = () => {
+    const t = $('tTabs');
+    if (!t || $('tpage').hidden) return;
+    const vis = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tb-vis')) || 0;
+    t.classList.toggle('past', $('tTab').getBoundingClientRect().bottom < vis + t.offsetHeight + 40);
+  };
+  const мерить = () => {
+    const поиск = tb.querySelector('.tb-search');
+    const up = тел.matches ? Math.max(0, поиск.offsetTop - 4) : 0;
+    document.documentElement.style.setProperty('--tb-up', up + 'px');
+    const скрыт = document.documentElement.classList.contains('tb-up');
+    document.documentElement.style.setProperty('--tb-vis', (tb.offsetHeight - (скрыт ? up : 0)) + 'px');
+    nav.classList.toggle('end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
+  };
+  const занята = () => !$('qSuggest').hidden || !$('bellPop').hidden || document.activeElement === $('q');
+  const поставить = v => {
+    if (document.documentElement.classList.contains('tb-up') === v) return;
+    document.documentElement.classList.toggle('tb-up', v);
+    мерить();
+  };
+  window.addEventListener('scroll', () => {
+    if (кадр) return;
+    кадр = requestAnimationFrame(() => {
+      кадр = 0;
+      const y = window.scrollY, d = y - былY; былY = y;
+      вкладки();
+      if (Date.now() < ШАПКА_ДЕРЖАТЬ) return;
+      if (!тел.matches || y < tb.offsetHeight || занята()) { вверх = 0; return поставить(false); }
+      if (d > 0) { вверх = 0; if (y > 160) поставить(true); }
+      else { вверх -= d; if (вверх > 24) поставить(false); }
+    });
+  }, { passive: true });
+  nav.addEventListener('scroll', мерить, { passive: true });
+  window.addEventListener('resize', мерить);
+  тел.addEventListener('change', () => { поставить(false); мерить(); });
+  мерить();
+})();
+
+/* Вкладки трека липнут на телефоне: переключил их внизу длинной
+   вкладки — новую показываем с начала, а не с середины. */
+$('tTabs').addEventListener('click', e => {
+  if (!e.target.closest('.tab')) return;
+  const box = $('tTabs');
+  const верх = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tb-vis')) || 0;
+  if (getComputedStyle(box).position !== 'sticky') return;
+  requestAnimationFrame(() => {
+    const y = box.getBoundingClientRect().top;
+    if (y <= верх + 1) {
+      // Место вкладок в потоке — над панелью #tTab.
+      const до = $('tTab').getBoundingClientRect().top + window.scrollY - box.offsetHeight - верх;
+      ШАПКА_ДЕРЖАТЬ = Date.now() + 300;
+      window.scrollTo(0, Math.max(0, до));
+    }
+  });
+});
+
 // FAQ — окно поверх любой страницы: адрес не меняется, «назад» не нужен.
 $('navFaq').addEventListener('click', e => {
   e.preventDefault();
