@@ -112,6 +112,16 @@ input,select{font:inherit;color:inherit}
 .raz .d{color:var(--faint);font-size:12px}
 .raz .rt{color:var(--tc);font-weight:600}
 .tb-search input:focus{outline:none;border-color:var(--brand)}
+/* С клавиатуры рамки мало — поверх фона из обложки её не видно. */
+#meMus.mus-none #rail,#meMus.mus-none #fToggle{display:none}
+#meMus.mus-none{grid-template-columns:minmax(0,1fr)}
+/* Флажки — фирменным, а не системным синим (было в «Угадай оценку»). */
+input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
+.tb-search input:focus-visible,#hq:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* «К содержимому» — первая остановка Tab, видна только в фокусе. */
+.skip{position:fixed;left:12px;top:-60px;z-index:100;padding:10px 16px;border-radius:10px;
+  background:var(--brand);color:#141416;font-weight:700;font-size:14px;transition:top .15s}
+.skip:focus{top:12px;outline:2px solid #fff;outline-offset:2px}
 .tb-ic{width:30px;height:30px;flex:none;display:grid;place-items:center;
   border-radius:6px;color:var(--brand);transition:background .14s,color .14s}
 .tb-ic:hover{background:var(--card-2);color:var(--brand-hi)}
@@ -447,7 +457,9 @@ a.cmt:hover{color:var(--brand-hi)}
 /* Поставили оценку — «−» и «+» не выскакивают сразу, а после удара
    (0,7 с) за 0,8 секунды опускаются сверху на место. Конечного кадра у
    анимации нет: погашенная кнопка остаётся погашенной. */
-.mods.pop .mod{animation:modIn .8s cubic-bezier(.2,.8,.2,1) .7s both}
+/* Быстро: невидимые кнопки уже нажимаются, и почти секунда без них
+   путала (UX-тест). */
+.mods.pop .mod{animation:modIn .3s cubic-bezier(.2,.8,.2,1) .05s both}
 @keyframes modIn{from{opacity:0;transform:translateY(-12px)}}
 @media(prefers-reduced-motion:reduce){.mods.pop .mod{animation:none}}
 
@@ -738,7 +750,7 @@ button.aa:hover{color:var(--brand-hi)}
 .tp-nav button{background:var(--card);border-radius:5px;padding:9px 14px;
   font-size:12.5px;color:var(--dim);white-space:nowrap;min-height:38px}
 .tp-nav button:hover:not(:disabled){background:var(--card-2);color:var(--ink)}
-.tp-nav button:disabled{opacity:.32;cursor:default}
+.tp-nav button:disabled{opacity:.32!important;color:var(--faint)!important;cursor:default}
 /* На фоне из обложки — такими же полупрозрачными плашками, как всё на
    странице трека: глухие серые торчали заплатками. На странице трека —
    ровно плашкой №7, как разнос и факты (слои ниже, вместе с .pan):
@@ -1040,6 +1052,7 @@ button.tg.brand:hover{background:var(--brand-hi);color:#151517}
 .act.ic{width:38px;padding:0;justify-content:center}
 .act.ic svg{width:17px;height:17px}
 .act-sep{width:1px;height:22px;align-self:center;margin:0 4px;background:var(--line)}
+.act-icons{display:flex;gap:8px;flex:none}
 
 /* ---------- вкладки и панели ---------- */
 /* Вкладки — словами, без плашек: четыре серых прямоугольника подряд
@@ -1122,6 +1135,9 @@ button.tg.brand:hover{background:var(--brand-hi);color:#151517}
   margin:0;font-size:13px}
 .facts dt{color:var(--dim)}
 .facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+/* Подпись и значение не разносить на всю ширину плашки: на компьютере
+   между ними было ~900 px, глаз терял строку. */
+dl.facts{max-width:560px}
 .facts dd b{font-family:var(--m);font-weight:600;color:var(--tc,var(--ink))}
 .facts a{color:var(--brand-hi);text-decoration:none}
 .facts a:hover{text-decoration:underline}
@@ -3137,6 +3153,7 @@ button.zk-name:hover{color:var(--brand)}
 .zk-step strong{color:#e8e7ec;font-weight:650}
 .zk-note{font-size:10px;color:#9c9ba5;margin-top:13px;line-height:1.55}
 .zk-notice{display:flex;gap:8px;color:#a7a6b0;font-size:11px;margin-top:13px;line-height:1.5}
+.zk-notice[hidden]{display:none}
 .zk-notice svg{width:16px;height:16px;flex:none;margin-top:1px;fill:none;stroke:#85848e;stroke-width:1.7;stroke-linecap:round}
 .zk-empty{padding:45px 20px;text-align:center;background:var(--zk-panel);border-radius:7px;color:var(--zk-muted)}
 .zk-empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
@@ -3167,6 +3184,9 @@ button.zk-name:hover{color:var(--brand)}
 .zk-person .pn{font-size:12px;font-weight:700;color:var(--ink)}
 .zk-person a.pn:hover{color:var(--brand)}
 .zk-person .ps{font-size:10px;color:#9c9ba5}
+/* Мелочь макета (10–11 px) читалась с трудом — на пункт крупнее. */
+:is(#zpage,#mZakaz) :is(.zk-meta,.zk-note,.zk-listhead,.zk-mc,.zk-price .desc,.zk-person .ps,.zk-match .zk-artist,.zk-count){font-size:11px}
+:is(#zpage,#mZakaz) :is(.zk-notice,.zk-sub,.zk-stat small,.zk-pt,.zk-mrow small,.zk-money p){font-size:12px}
 .zk-person .pl{margin-left:auto;color:var(--zk-green);font-size:12px;font-weight:700;white-space:nowrap}
 .zk-person .pl.zk-nil{color:#898994}
 .zk-person .zk-btn{margin-left:3px}
@@ -3273,6 +3293,7 @@ button.zk-name:hover{color:var(--brand)}
 <meta name="theme-color" content="#1B1B1D">
 </head>
 <body>
+<button type="button" class="skip" id="skip">к содержимому</button>
 <div class="atmo" id="atmo" hidden><i></i><div id="dGrain"></div></div>
 <!-- Цветовое поле главной (Home I.8): два слоя для перетекания и зерно. Рисует ГЛ_ОКРАС. -->
 <div class="h-wall" id="hWall" aria-hidden="true"><i></i><i></i><b></b></div>
@@ -3480,7 +3501,7 @@ button.zk-name:hover{color:var(--brand)}
      макета не брали — она декорация. Рисует JS (zakazDraw). -->
 <div class="tpage zk" id="zpage" hidden>
  <div class="tp-top">
-  <nav class="crumbs" aria-label="Где я"><a href="#">главная</a><span class="sep">›</span><b>заказочная</b></nav>
+  <nav class="crumbs" aria-label="Где я"><a href="#base">база треков</a><span class="sep">›</span><b>заказочная</b></nav>
  </div>
  <section class="zk-hero">
   <div><h1>заказочная</h1><p>Хочешь услышать разнос любимого трека на стриме? <strong>Найди тех, кто хочет того же.</strong> Объединяйтесь, договаривайтесь о долях и заказывайте музыку вместе.</p></div>
@@ -12716,6 +12737,11 @@ const TSHORT = {
 /* «- -» хранится с пробелом, а показывается слитно: «атл--». */
 const shortRate = r => r ? TSHORT[r.tier] + (r.mod === '- -' ? '--' : r.mod) : '–';
 const tColor    = r => r ? TCOLOR[r.tier] : 'var(--faint)';
+/* Сокращение на карточке («атл--») в подсказке — целиком и с местом:
+   новичок не знает, что «атлична» — вторая ступень из шести. */
+const ступеньСловами = r => r
+  ? r.label + ' — ' + (TIERS.findIndex(t => t.key === r.tier) + 1) + '-я ступень из ' + TIERS.length + ', сверху «' + TIERS[0].key + '»'
+  : '';
 
 let CAT = [];
 let CAT_COUNTRIES = {};
@@ -14668,7 +14694,7 @@ function card(r) {
         '<div class="goto-w"><a class="goto" href="' + trackHref(r) + '">перейти к треку →</a>' +
           '<span class="rated-msg" aria-live="polite"></span></div>' +
       '</div>' +
-      '<button class="badge fav" aria-pressed="' + fav + '" aria-label="В избранное">' +
+      '<button class="badge fav" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Убрать из избранного' : 'В избранное') + '">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.6-4.7-9.6-9.3C.9 8.3 3 4.5 6.9 4.5c2.2 0 3.7 1.2 5.1 3 1.4-1.8 2.9-3 5.1-3 3.9 0 6 3.8 4.5 7.2C19.6 16.3 12 21 12 21z"/></svg>' +
         '<span class="n"></span></button>' +
       /* Облачко — комментарии зрителей к треку: число рядом, щелчок
@@ -14700,7 +14726,7 @@ function card(r) {
       (r.artist ? '<button type="button" class="aa" data-artist data-tip="Все треки исполнителя">' + esc(r.artist) + '</button>'
                 : '<div class="aa">—</div>') + '</div>' +
     '<div class="foot">' +
-      '<span class="rt-c" style="--tc:' + tColor(r.rate) + '" data-tip="оценка композитора"><i class="tri"></i>' +
+      '<span class="rt-c" style="--tc:' + tColor(r.rate) + '" data-tip="' + esc('оценка композитора' + (r.rate ? ': ' + ступеньСловами(r.rate) : '')) + '"><i class="tri"></i>' +
         esc(shortRate(r.rate)) + '</span>' +
       /* Вторая оценка — средняя зрителей, а не своя: своя видна
          галочкой на обложке и шкалой на наведении. */
@@ -14734,7 +14760,8 @@ function card(r) {
     b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', 'Поставить «' + t.key + '»');
     b.addEventListener('mouseenter', () => preview(i));
-    b.addEventListener('focus', () => preview(i));
+    // С клавиатуры «−» и «+» не прячем: иначе Tab до них не доходит.
+    b.addEventListener('focus', () => preview(i, !!MY[r.key]));
     b.addEventListener('click', () => {
       if (нужноВойти()) return;
       const cur = MY[r.key];
@@ -14767,12 +14794,12 @@ function card(r) {
       s.style.setProperty('--sc', color);
     });
   }
-  function preview(i) {
+  function preview(i, держать) {
     draw(up[i].key, '', '#fff');
     rt.textContent = up[i].key;
     rt.className = 'rt named';
     rt.style.color = '#fff';
-    mods.classList.add('off');
+    if (!держать) mods.classList.add('off');
   }
   function paint() {
     const v = MY[r.key];
@@ -14824,6 +14851,7 @@ function card(r) {
     on ? FAV.add(r.key) : FAV.delete(r.key);
     if (on) учёт('fav');
     favBtn.setAttribute('aria-pressed', String(on));
+    favBtn.setAttribute('aria-label', on ? 'Убрать из избранного' : 'В избранное');
     save();
     счётНаКарточке(el);
     // В «избранном» кабинета снятое сердечко убирает карточку сразу.
@@ -14891,7 +14919,7 @@ function зрителиНаКарточке(el) {
   // Сколько голосов за средней — тут же, в скобках: «атл++ (20)».
   rtu.querySelector('.mn').textContent = ср ? '(' + число(ср.n) + ')' : '';
   if (ср) rtu.style.setProperty('--tc', TCOLOR[ср.оценка.tier]); else rtu.style.removeProperty('--tc');
-  rtu.dataset.tip = ср ? 'оценка зрителей: ' + ср.оценка.label + ' · ' + число(ср.n) + ' ' + plural(ср.n, 'голос', 'голоса', 'голосов')
+  rtu.dataset.tip = ср ? 'оценка зрителей: ' + ступеньСловами(ср.оценка) + ' · ' + число(ср.n) + ' ' + plural(ср.n, 'голос', 'голоса', 'голосов')
                        : 'оценка зрителей: пока никто не оценил';
 }
 
@@ -14909,6 +14937,8 @@ function render(keep) {
 
   const grid = $('grid');
   grid.textContent = '';
+  // Пустая «моя музыка» — без рельса из одних нулей рядом.
+  $('meMus').classList.toggle('mus-none', !!КОЛЛ && !CAT.some(вКоллекции));
 
   if (!VIEW.length) {
     const e = document.createElement('div');
@@ -15550,7 +15580,9 @@ function площадкиСсылки(r) {
     ' data-tip="' + esc('Открыть в ' + имя) + '">' + значок + esc(имя) + '</a>';
   const ссылки = ПЛОЩАДКИ.filter(([k]) => адрес[k]).map(([k, имя]) => плашка(адрес[k], ПЛ_ЗНАЧОК[k], имя));
   // Площадка без плеера (SoundCloud, ВК-аудио…) — просто ссылкой.
-  if (r.link && !из) ссылки.push(плашка(r.link.url, ПЛ_ЗНАЧОК.ссылка, r.link.platform));
+  // Неизвестная площадка — «Другое» — подписывается доменом: «Открыть в Другое» ничего не говорило.
+  if (r.link && !из) ссылки.push(плашка(r.link.url, ПЛ_ЗНАЧОК.ссылка,
+    r.link.platform === 'Другое' ? (r.link.host || 'ссылка').replace(/^www\./, '') : r.link.platform));
   return ссылки.length ? ссылки.join('')
     : '<span class="act pl off">' + ПЛ_ЗНАЧОК.ссылка + 'ссылки в таблице нет</span>';
 }
@@ -15604,7 +15636,8 @@ function drawHero() {
         (тэги.length ? '<div class="tags">' + тэги.join('') + '</div>' : '') +
         '<div class="hero-act">' +
           площадкиСсылки(r) +
-          '<span class="act-sep"></span>' +
+          // Значки переносятся вместе: «!» одна на строке читалась как ошибка.
+          '<span class="act-icons"><span class="act-sep"></span>' +
           '<button class="act ic" id="tFav" aria-pressed="false">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
             '<path d="M12 21s-7.6-4.7-9.6-9.3C.9 8.3 3 4.5 6.9 4.5c2.2 0 3.7 1.2 5.1 3 1.4-1.8 2.9-3 5.1-3 3.9 0 6 3.8 4.5 7.2C19.6 16.3 12 21 12 21z"/></svg></button>' +
@@ -15619,7 +15652,7 @@ function drawHero() {
              же окна и щелчком по пустой обложке. */
           '<button class="act ic" id="tReport" data-tip="Сообщить о неточности" aria-label="Сообщить о неточности">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-            '<circle cx="12" cy="12" r="9.2"/><path d="M12 7.2v6.2"/><path d="M12 16.8h.01"/></svg></button>' +
+            '<circle cx="12" cy="12" r="9.2"/><path d="M12 7.2v6.2"/><path d="M12 16.8h.01"/></svg></button></span>' +
         '</div>' +
       '</div>' +
       '<div class="hero-sc">' +
@@ -16344,9 +16377,11 @@ const ПОДСКАЗКА = (() => {
     const т = e.target.closest?.('[data-tip]');
     if (т && т === цель || т) спрятать();
   });
+  /* По фокусу — только с клавиатуры (:focus-visible): касание ссылки
+     тоже ставит фокус, и «личный кабинет» висел поверх меню. */
   document.addEventListener('focusin', e => {
     const т = e.target.closest?.('[data-tip]');
-    if (т) показать(т); else спрятать();
+    if (т && т.matches(':focus-visible')) показать(т); else спрятать();
   });
   document.addEventListener('focusout', спрятать);
   document.addEventListener('click', e => {
@@ -16354,7 +16389,7 @@ const ПОДСКАЗКА = (() => {
     /* Узел мог уже уйти из документа: пункт отбора к этому щелчку
        пересобран rail(). У отцепленного координаты нулевые — подсказка
        со старым текстом вставала в левый верхний угол. */
-    if (!т || !т.isConnected || кликабельна(т)) { спрятать(); return; }
+    if (!т || !т.isConnected || кликабельна(т) || т.matches('a[href]')) { спрятать(); return; }
     показать(т);
     clearTimeout(уход);
     уход = setTimeout(спрятать, ДЕРЖАТЬ);
@@ -17407,7 +17442,11 @@ function drawTalk() {
     e.preventDefault();
     const text = поле.value.trim();
     const н = нехватка();
-    if (н) return ПОДСКАЗКА.сказать(кнопка, н);
+    if (н) {
+      // Не хватает оценки — заодно показать, где её ставить.
+      if (!MY[r.key]) setTimeout(кСвоейОценке, 900);
+      return ПОДСКАЗКА.сказать(кнопка, н);
+    }
     if (!text) return;
     if (await опубликовать(r, text, null, вид)) { поле.value = ''; отказ = false; сменитьВид('comment'); }
   });
@@ -17876,7 +17915,7 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
     b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', 'Поставить «' + t.key + '»');
     b.addEventListener('mouseenter', () => примерить(t));
-    b.addEventListener('focus', () => примерить(t));
+    b.addEventListener('focus', () => примерить(t, !!MY[r.key]));
     b.addEventListener('click', () => {
       if (нужноВойти()) return;
       // Та же ступень второй раз не ставится — как на карточке.
@@ -17893,12 +17932,12 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
   scale.addEventListener('mouseleave', () => paint());
   scale.addEventListener('focusout', () => paint());
 
-  function примерить(t) {
+  function примерить(t, держать) {
     draw(t.key, '', '#fff');
     rt.textContent = t.key;
     rt.className = 'rt named';
     rt.style.color = '#fff';
-    mods.classList.add('off');
+    if (!держать) mods.classList.add('off');
   }
 
   function draw(tier, mod, color) {
@@ -17945,6 +17984,13 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
   });
   paint();
   return обёртка;
+}
+
+/* К своей оценке на странице трека — прокрутка и вспышка рамки. */
+function кСвоейОценке() {
+  const м = $('tMine');
+  м.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  м.classList.remove('vt-flash'); void м.offsetWidth; м.classList.add('vt-flash');
 }
 
 /* К полю комментария под вкладками — и сразу в него. */
@@ -18172,11 +18218,7 @@ function drawDist() {
       : 'Оценки других зрителей видны, только если они сами их открыли в настройках профиля.') + '">' +
       число(всего) + ' ' + plural(всего, 'оценка', 'оценки', 'оценок') + '</small></h2>' + тело;
   const вверх = box.querySelector('[data-vt-up]');
-  if (вверх) вверх.addEventListener('click', () => {
-    const м = $('tMine');
-    м.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    м.classList.remove('vt-flash'); void м.offsetWidth; м.classList.add('vt-flash');
-  });
+  if (вверх) вверх.addEventListener('click', кСвоейОценке);
   box.querySelectorAll('.vt-ava img').forEach(im => im.addEventListener('error', () => {
     const ник = im.closest('.vt-row').querySelector('.vt-nick').firstChild.textContent;
     im.replaceWith(document.createTextNode((ник[0] || '?').toUpperCase()));
@@ -19838,7 +19880,7 @@ function meHero() {
   $('meHero').innerHTML = аваHtml(img, ник, ПРОФ.цвет) +
     '<div class="hero-text">' +
       '<div class="hero-title"><div class="hero-name' + (ник ? '' : ' none') + '">' + esc(ник || 'без ника') + '</div>' + роль + '</div>' +
-      '<div class="hero-bio">' + esc(ПРОФ.о || (ник ? '' : 'Войди через Twitch или впиши ник в настройках.')) + '</div>' +
+      '<div class="hero-bio">' + esc(ПРОФ.о || (ник ? '' : вошёл() ? 'Впиши ник в настройках.' : 'Войди через Twitch — оценки будут с тобой на любом устройстве.')) + '</div>' +
       '<div class="hero-meta">' + мета + (вошёл() && ОБЛ.подписки ? '<span class="hero-follow">' + подписчикиСлово(ОБЛ.подписки.на_меня.length) + '</span>' : '') +
       '</div>' + вход + уровеньHtml(мойОпыт()) + '</div>' +
     /* Три числа справа — как в макете; каждое ведёт туда, где это лежит. */
@@ -20005,7 +20047,9 @@ function meOverview(box, list) {
   let вкус;
   if (!list.length) {
     вкус = '<section class="o-panel"><div class="section-title"><h2>мой музыкальный вкус</h2></div>' +
-      '<div class="c-empty">Оценок пока нет. Наведи на обложку в <a href="#base">каталоге</a> — шкала там же, — и здесь появится твой вкус.</div></section>';
+      '<div class="c-empty">Оценок пока нет. ' + (matchMedia('(hover:hover)').matches
+        ? 'Наведи на обложку в <a href="#base">каталоге</a> — шкала там же, — и здесь появится твой вкус.'
+        : 'Открой трек в <a href="#base">каталоге</a> — шкала под его шапкой, — и здесь появится твой вкус.') + '</div></section>';
   } else {
     const сч = TIERS.map(t => list.filter(x => x.v.t === t.key).length);
     const макс = Math.max(1, ...сч);
@@ -21206,7 +21250,10 @@ function заказБок() {
     : '<p class="zk-sub">Добавь треки в свой список, чтобы найти совпадения.</p>';
   const мои = все.filter(заказВСборе);
   $('zkMineN').textContent = вошёл() ? мои.length : '';
-  $('zkMineSub').textContent = мои.length ? 'Твои договорённости о совместных заказах.' : 'Ты пока ни в одном сборе не участвуешь.';
+  $('zkMineSub').textContent = !вошёл() ? 'Войди через Twitch — и здесь будут сборы, в которых ты участвуешь.'
+    : мои.length ? 'Твои договорённости о совместных заказах.' : 'Ты пока ни в одном сборе не участвуешь.';
+  // Сноска про сумму на человека — только когда суммы есть.
+  $('zpage').querySelector('.zk-notice').hidden = !ЗАК.цена && !все.some(r => r.сбор);
   $('zkMine').innerHTML = мои.map(r => {
     const с = заказСумма(r);
     return заказМини(r, рубли(с) + ' из ' + рубли(r.сбор.target) + ' · ' + (r.сбор.ordered ? 'заказан' : с >= r.сбор.target ? 'договорились' : 'в сборе') +
@@ -21472,7 +21519,13 @@ function заказПодключить() {
   $('zkSort').addEventListener('change', e => { ЗАК.сорт = e.target.value; заказНарисовать(); });
   $('zpage').addEventListener('click', async e => {
     const вк = e.target.closest('[data-zk-tab]');
-    if (вк) { ЗАК.вкладка = вк.dataset.zkTab; ЗАК.показано = 60; заказНарисовать(); return; }
+    if (вк) {
+      ЗАК.вкладка = вк.dataset.zkTab; ЗАК.показано = 60; заказНарисовать();
+      // Ссылка сбоку меняет список, который на телефоне ниже экрана, —
+      // туда и ведём, иначе кажется, что ничего не случилось.
+      if (вк.classList.contains('zk-side-link')) $('zkTabs').scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     if (e.target.closest('[data-zk-more]')) { ЗАК.показано += 60; заказНарисовать(); return; }
     const ряд = e.target.closest('[data-k]');
     if (!ряд || e.target.closest('a')) return;
@@ -24622,6 +24675,17 @@ function оцФокусВнутри(e) {
 }
 
 window.addEventListener('hashchange', route);
+/* «К содержимому»: мимо шапки — к вкладкам трека, к первой карточке
+   каталога или к началу открытой страницы. */
+$('skip').addEventListener('click', () => {
+  const стр = ['tpage', 'rpage', 'mpage', 'upage', 'zpage', 'fpage', 'apage'].map($).find(x => x && !x.hidden);
+  const цель = !стр ? $('grid').querySelector('.card a[href]') || $('catMain')
+    : стр.id === 'tpage' ? $('tTabs').querySelector('[aria-selected="true"]') || $('tTabs').querySelector('button') || стр
+    : стр.querySelector('h1,h2') || стр;
+  if (!цель.matches('a[href],button,input,[tabindex]')) цель.setAttribute('tabindex', '-1');
+  цель.focus();
+  цель.scrollIntoView({ block: 'nearest' });
+});
 let ШАПКА_ДЕРЖАТЬ = 0;   // до этого времени шапку не прячем и не показываем (своя прокрутка)
 /* Шапка на телефоне: при прокрутке вниз первый ряд (меню, колокольчик,
    аватар) уезжает, остаётся поиск; вверх — возвращается. --tb-up —
