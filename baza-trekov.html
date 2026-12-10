@@ -825,6 +825,62 @@ button.aa:hover{color:var(--brand-hi)}
   background:var(--atmo) center 30%/cover no-repeat;
   filter:blur(70px) saturate(1.35);opacity:.5}
 .atmo-on .tb-bg::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.4)}
+
+/* ---------- I.8: окрашивание по обложке ----------
+   Алгоритм заказчика целиком — в JS (ОКРАС, «окрашивание страницы
+   трека по обложке»). Здесь его слои. Всё под body.palette-i — его
+   ставит JS, когда расчёт для этой обложки готов и мы на странице
+   трека или рецензии; без него остаются правила выше. Числа и порядок
+   слоёв — прототипа, не трогать без заказчика.
+   Фон — готовая картинка (--d-wall), без CSS-размытия и маски: всё уже
+   в ней. Шапка сайта — её же верх, под прежними 40% чёрного. */
+#dGrain{display:none}
+.palette-i.atmo-on .atmo{-webkit-mask-image:none;mask-image:none}
+.palette-i.atmo-on .atmo i{inset:0;filter:none;opacity:1;background-image:var(--d-wall)!important;
+  background-size:100% 100%;background-position:center}
+/* Зерно. --d-noise — 0.1 на странице трека и 0 на остальных. */
+.palette-i.atmo-on #dGrain{display:block;position:absolute;inset:0;pointer-events:none;
+  background-image:var(--d-noise-image);background-size:128px 128px;opacity:var(--d-noise,0);mix-blend-mode:soft-light}
+.palette-i.atmo-on .tb-bg::before{left:0;right:0;top:0;height:100%;background-image:var(--d-wall);
+  background-size:100vw 100vh;background-position:center top;filter:none;opacity:1}
+/* Плашки: ::before — прежняя основа с backdrop-filter, ::after
+   отключён, остальное — в span .i-layers по порядку: A (фрагмент,
+   как №7), D (кусок фона под плашкой с зерном и текстурой --i-card,
+   весь слой на 1 − mix) и коррекция (чёрный или фон обратно). */
+.i-layers,.i-hero-balance{display:none}
+.palette-i.atmo-on :is(#tpage .pan,#tpage .talk,#rpage .pan,#tpage .tp-nav button){
+  box-shadow:none;border-radius:8px;border-color:transparent!important}
+.palette-i.atmo-on :is(#tpage .pan,#tpage .talk,#rpage .pan,#tpage .tp-nav button)::after{content:none}
+.palette-i.atmo-on :is(#tpage .pan,#tpage .talk,#rpage .pan,#tpage .tp-nav button)>.i-layers{
+  display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;overflow:hidden}
+.i-layers>span{position:absolute;inset:0;pointer-events:none}
+.i-layers>.i-a{inset:-55px;
+  background:linear-gradient(180deg,rgba(10,10,14,.16),rgba(10,10,14,.16)),var(--slice,none) 50% 50%/cover no-repeat;
+  opacity:min(1,calc(.65 * .74 * var(--auto,.65) * var(--colorBoost,1)));
+  filter:blur(55px) saturate(var(--panelSat,.92)) brightness(var(--panelBright,1.04)) contrast(var(--panelContrast,.94))}
+.i-layers>.i-d{isolation:isolate;overflow:hidden;background:#1b1b1d var(--d-wall) var(--i-wall-x) var(--i-wall-y)/100vw 100vh no-repeat;
+  opacity:calc(1 - var(--i-mix,.5))}
+.i-layers>.i-d::before,.i-layers>.i-d::after{content:'';position:absolute;inset:0;pointer-events:none}
+.i-layers>.i-d::before{background-image:var(--d-noise-image);background-size:128px 128px;
+  background-position:var(--i-wall-x) var(--i-wall-y);opacity:var(--d-noise,0);mix-blend-mode:soft-light}
+.i-layers>.i-d::after{background:var(--i-card) center/100% 100% no-repeat}
+.i-layers>.i-dark{display:none;background:#000;opacity:var(--i-extra-dark,0)}
+.i-dark-active>.i-layers>.i-dark{display:block}
+.i-light-active>.i-layers>.i-dark{background:var(--d-wall) var(--i-wall-x) var(--i-wall-y)/100vw 100vh no-repeat}
+/* Шапка трека: без рамки (иначе ореол на скруглении), padding 1px
+   держит содержимое там же, где его держала рамка. Своя текстура и
+   художественный фрагмент, поверх — нейтральный слой баланса. Видео
+   внутри шапки нет, поэтому isolation и clip-path тут можно. */
+.palette-i.atmo-on #tpage .hero{background:none;border:0!important;padding:1px;box-shadow:none;
+  clip-path:inset(0 round 8px);isolation:isolate}
+.palette-i.atmo-on #tpage .hero::before{content:'';position:absolute;inset:0;z-index:0;border-radius:0;
+  background:var(--i-card) center/100% 100% no-repeat;filter:none;-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1}
+.palette-i.atmo-on #tpage .hero::after{content:'';position:absolute;inset:0;z-index:0;border-radius:0;filter:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.28)),var(--i-hero-art,none) center/cover no-repeat;
+  opacity:var(--i-hero-opacity,.34)}
+.palette-i.atmo-on #tpage .hero>.i-hero-balance{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:var(--i-balance-color,#000);opacity:var(--i-balance-opacity,0)}
+.palette-i.atmo-on #tpage .hero>:not(.i-hero-balance):not(.hero-bg){position:relative;z-index:2}
 .hero-in{position:relative;display:flex;gap:18px;padding:18px}
 .hero-cov{position:relative;width:196px;height:196px;flex:none;border-radius:var(--r);
   overflow:hidden;background:#1F1F22;padding:0;cursor:zoom-in}
@@ -3102,7 +3158,7 @@ button.zk-name:hover{color:var(--brand)}
 <meta name="theme-color" content="#1B1B1D">
 </head>
 <body>
-<div class="atmo" id="atmo" hidden><i></i></div>
+<div class="atmo" id="atmo" hidden><i></i><div id="dGrain"></div></div>
 
 <header class="tb">
  <div class="tb-bg" aria-hidden="true"></div>
@@ -15314,39 +15370,249 @@ function фон(url) {
   плашкиИзОбложки(url);
 }
 
-/* ---------- плашки из обложки ----------
-   Формулы — ровно из утверждённого прототипа заказчика: разбор обложки
-   на холсте 64×64 (средняя яркость, разброс 5–95-го процентилей, доля
-   ярких, насыщенность), из них — сила цветового слоя (auto), ослабление
-   затемнения для тёмных, светлых и контрастных обложек и компенсация
-   цвета, «смягчение» при фиксированных 35%. Фрагмент 440×240 — обложка
-   «cover» по центру, blur 2px, насыщенность 108%, яркость 82% и
-   затемнение 8%. Второй по весу оттенок — блик шапки (--glow2).
-   Холсту нужна картинка с CORS: Spotify и ютуб его отдают. Не отдал
-   сервер (ручная обложка с чужого сайта) — фрагментом становится сама
-   обложка, а коэффициенты — средние, как у прототипа до разбора. */
+/* ---------- окрашивание страницы трека по обложке (I.8) ----------
+   Алгоритм заказчика «I.8 Optimized» (прототип faryma-track-I8-optimized
+   и его техническая документация, декабрь 2026), перенесённый целиком:
+   фон, шапка сайта, плашки и шапка трека красятся одной логикой.
+   Формулы — ровно прототипа, сверено прогоном обоих на одних обложках.
+   Не «улучшать» без заказчика.
+
+   Что откуда:
+   * разборОбложки() — разбор 64×64 и фрагмент 440×240 (--slice), как
+     было; из него коэффициенты --auto, --panelAdaptive и прочие;
+   * фон (--d-wall) больше не CSS-размытие обложки, а картинка, которую
+     считает wallPixels(): обложка «cover» на высоте 30%, размытая двумя
+     радиусами (70px у краёв и 200 в центре), насыщенность 150%,
+     смешанная с #1b1b1d по маске. Размер — под окно (не больше 420px
+     по длинной стороне), поэтому при смене размера окна фон
+     пересчитывается. Шапка сайта — верх той же картинки под 40%
+     чёрного;
+   * поверх фона — зерно (#dGrain, 10%, soft-light). **Только на
+     странице трека** — «возможно, добавим и на другие, посмотрим»;
+   * плашка = гибрид двух готовых поверхностей 50/50: прежняя №7
+     (основа, размытие, фрагмент A) и локальная текстура D — кусок фона
+     под плашкой, перекрашенный в OKLab (cardPixels()). Плюс
+     iExtraDark(): на тёмном фоне чуть чёрного, на светлом — немного
+     фона обратно;
+   * шапка трека — своя текстура D и художественный фрагмент обложки
+     (--i-hero-art), а iBalanceHero() подгоняет её светлоту под соседей:
+     «твоя оценка», факты, первая плашка вкладки.
+   Текстуры зависят от того, где плашка лежит в окне (фон неподвижен),
+   поэтому пересчитываются после прокрутки (50 мс тишины), смены размера
+   и перестройки страницы. Числа — в воркере, кэш — в памяти вкладки.
+
+   Отличия от прототипа — только в том, как слои прицеплены к плашке:
+   * у плашек нет isolation (плавающее окно видео заперлось бы в их
+     контексте наложения, см. «Плашки страницы трека» в CLAUDE.md).
+     Поэтому слои A, D и коррекция лежат не в ::after и двух span, а в
+     одном span .i-layers (z-index:-1, по порядку внутри), а ::before —
+     прежняя основа с backdrop-filter;
+   * у шапки трека (там видео нет) isolation и clip-path — как у
+     прототипа;
+   * innerHTML плашек переписывается постоянно — слои возвращает
+     MutationObserver, до кадра. */
 const ПЛАШКИ = { адрес: '', кэш: new Map() };
 const ПЛАШКИ_ПОКА = { '--auto': '.65', '--colorBoost': '1', '--panelAdaptive': '.5', '--heroPanelAdaptive': '.5',
   '--panelSat': '.92', '--panelBright': '1.04', '--panelContrast': '.94', '--glow2': '40 30 50', '--tint': '170 170 182' };
-function плашкиИзОбложки(url) {
-  const st = document.body.style;
-  ПЛАШКИ.адрес = url;
-  if (!url) { st.removeProperty('--slice'); return; }
-  const поставить = v => Object.entries(v).forEach(([k, x]) => st.setProperty(k, x));
-  const готово = ПЛАШКИ.кэш.get(url);
-  if (готово) return поставить(готово);
-  поставить(Object.assign({ '--slice': 'url("' + url.replace(/"/g, '%22') + '")' }, ПЛАШКИ_ПОКА));
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    let v;
-    try { v = разборОбложки(img); } catch { return; }   // холст «испорчен» — остаёмся на сырой обложке
-    if (ПЛАШКИ.кэш.size > 40) ПЛАШКИ.кэш.delete(ПЛАШКИ.кэш.keys().next().value);
-    ПЛАШКИ.кэш.set(url, v);
-    if (ПЛАШКИ.адрес === url) поставить(v);
-  };
-  img.src = url;
-}
+/* Утверждённые настройки I.8 (в прототипе — ползунки). Шум включается
+   только на странице трека: см. окрасНастройки(). */
+const ОКРАС_НАСТРОЙКИ = { sat: 1.5, blur: 200, noise: .10, depth: 1, art: 1, mix: .5 };
+function плашкиИзОбложки(url) { ОКРАС.обложка(url); }
+
+const ОКРАС = (() => {
+  const st = () => document.body.style;
+  const engine = { image: null, url: '', rev: 0, analysis: null, cover: null, renderedRev: -1 };
+  const perfStats = { cold: 0, restore: 0, skip: 0, wall: 0, card: 0 };
+  let nextCoverId = 0;
+  const lruGet = (map, key) => { const v = map.get(key); if (v) { map.delete(key); map.set(key, v); } return v; };
+  const lruPut = (map, key, value, limit) => { map.delete(key); map.set(key, value); while (map.size > limit) map.delete(map.keys().next().value); };
+
+  /* Где красить: страница трека и страница рецензии. Кабинет, профиль и
+     студия тоже зовут фон(), но там прежний фон и свои плашки. */
+  function область() {
+    for (const id of ['tpage', 'rpage']) { const el = document.getElementById(id); if (el && !el.hidden) return el; }
+    return null;
+  }
+  const ПЛАШКА = '.pan,.talk', КНОПКА = '.tp-nav button';
+  function узлы(обл) {
+    if (!обл) return [];
+    const всё = [...обл.querySelectorAll('.hero,' + ПЛАШКА + ',' + КНОПКА)];
+    // вложенная плашка красится вместе с внешней
+    return всё.filter(el => !el.parentElement.closest('.hero,' + ПЛАШКА));
+  }
+  function окрасНастройки(обл) {
+    return Object.assign({}, ОКРАС_НАСТРОЙКИ, { noise: обл && обл.id === 'tpage' ? ОКРАС_НАСТРОЙКИ.noise : 0 });
+  }
+
+  // ---- численное ядро: ровно прототип, имена его же — для сверки ----
+  const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const quant = (xs, p) => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))] || 0; };
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const linearRaw = x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; };
+  const linearTable = Float64Array.from({ length: 256 }, (_, i) => linearRaw(i));
+  const linear = x => Number.isInteger(x) && x >= 0 && x <= 255 ? linearTable[x] : linearRaw(x);
+  const gamma = x => 255 * (x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055);
+  function rgbLab(r, g, b) { r = linear(r); g = linear(g); b = linear(b); const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b); return [.2104542553 * l + .7936177850 * m - .0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .8086757660 * s]; }
+  function labLinear(L, a, b) { const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.2914855480 * b) ** 3; return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.7076147010 * s]; }
+  function labRGB(L, a, b) { L = lim(L); let k = 1, v = labLinear(L, a, b); if (v.some(x => x < 0 || x > 1)) { let lo = 0, hi = 1; for (let j = 0; j < 12; j++) { let m = (lo + hi) / 2; v = labLinear(L, a * m, b * m); if (v.every(x => x >= 0 && x <= 1)) lo = m; else hi = m; } k = lo; v = labLinear(L, a * k, b * k); } return v.map(x => Math.round(lim(gamma(lim(x)), 0, 255))); }
+  const chroma = p => Math.hypot(p[1], p[2]);
+  const mixLab = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+  function tone(p, L, C) { const c = chroma(p); return [L, c > 1e-6 ? p[1] * C / c : 0, c > 1e-6 ? p[2] * C / c : 0]; }
+  function drawCover(ctx, img, w, h, vertical = .5) { const k = Math.max(w / img.naturalWidth, h / img.naturalHeight); ctx.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) * vertical, img.naturalWidth * k, img.naturalHeight * k); }
+  const mean = ps => ps.reduce((s, p) => s.map((v, j) => v + p[j] / ps.length), [0, 0, 0]);
+  const smooth = (a, b, x) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const dEngine = { field: null, art: null, rev: -1 };
+  const iEngine = { rev: -1, soft: 0, diag: [] };
+
+  // Зерно: детерминированный монохромный тайл 128×128.
+  function dNoiseTile() { const c = canvas(128, 128), ctx = c.getContext('2d'), im = ctx.createImageData(128, 128); let state = 1731; for (let i = 0; i < im.data.length; i += 4) { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = state >>> 24; im.data[i + 3] = 255; } ctx.putImageData(im, 0, 0); return c.toDataURL('image/png'); }
+  try { st().setProperty('--d-noise-image', 'url("' + dNoiseTile() + '")'); } catch { /* без холста — без зерна */ }
+
+  function prepareWall(o) { const vw = innerWidth, vh = innerHeight, s = Math.min(1, 420 / Math.max(vw, vh)), w = Math.max(1, Math.round(vw * s)), h = Math.max(1, Math.round(vh * s)), p = Math.round(120 * s), pad = Math.ceil(Math.max(120, o.blur * 2) * s), c = canvas(w + 2 * pad, h + 2 * pad), ctx = c.getContext('2d'), cw = w + 2 * p, ch = h + 2 * p, src = canvas(cw, ch), sx = src.getContext('2d'); sx.fillStyle = '#1b1b1d'; sx.fillRect(0, 0, cw, ch); drawCover(sx, engine.image, cw, ch, .30); const off = pad - p; ctx.drawImage(src, off, off); if (off > 0) { ctx.drawImage(src, 0, 0, 1, ch, 0, off, off, ch); ctx.drawImage(src, cw - 1, 0, 1, ch, off + cw, off, off, ch); ctx.drawImage(c, 0, off, c.width, 1, 0, 0, c.width, off); ctx.drawImage(c, 0, off + ch - 1, c.width, 1, 0, off + ch, c.width, off); }
+    const blur = r => { const a = canvas(c.width, c.height), ax = a.getContext('2d'); ax.filter = `blur(${r * s}px) saturate(${o.sat})`; ax.drawImage(c, 0, 0); const b = canvas(w, h), bx = b.getContext('2d', { willReadFrequently: true }); bx.drawImage(a, pad, pad, w, h, 0, 0, w, h); return bx.getImageData(0, 0, w, h).data; };
+    const edge = blur(70), center = o.blur === 70 ? edge : blur(o.blur); return { vw, vh, w, h, edge, center }; }
+  function finishWall(pre, result) { const { vw, vh, w, h } = pre, out = canvas(w, h), ox = out.getContext('2d'), im = ox.createImageData(w, h); im.data.set(result.data); ox.putImageData(im, 0, 0); return { vw, vh, w, h, labs: result.labs, canvas: out, median: result.median, url: out.toDataURL('image/png') }; }
+  function wallPixels(edge, center, w, h) { const data = new Uint8ClampedArray(w * h * 4), labs = new Float32Array(w * h * 3), ls = [];
+    for (let y = 0; y < h; y++) { const fy = y / Math.max(1, h - 1), mask = fy <= .55 ? lerp(1, .8, fy / .55) : lerp(.8, .62, (fy - .55) / .45), alpha = .52 * mask; for (let x = 0; x < w; x++) { const i = y * w + x, j = i * 4, fx = x / Math.max(1, w - 1), r = Math.hypot((fx - .5) / .49, (fy - .52) / .68), t = .94 * (1 - smooth(.08, 1, r)); const v = [0, 1, 2].map(k => lerp(k === 2 ? 29 : 27, lerp(edge[j + k], center[j + k], t), alpha)); data.set([...v, 255], j); const q = rgbLab(...v); labs.set(q, i * 3); if (fx > .13 && fx < .87 && fy > .12 && fy < .92) ls.push(q[0]); } }
+    return { data, labs, median: quant(ls, .5) }; }
+  function dArt() { if (dEngine.rev === engine.rev) return; const a = canvas(440, 240), ax = a.getContext('2d'); drawCover(ax, engine.image, 440, 240, .5); const b = canvas(440, 240), bx = b.getContext('2d', { willReadFrequently: true }); bx.filter = 'blur(2px) saturate(1.08)'; bx.drawImage(a, 0, 0); const raw = bx.getImageData(0, 0, 440, 240).data, cs = []; for (let i = 0; i < raw.length; i += 32) cs.push(rgbLab(raw[i], raw[i + 1], raw[i + 2])); dEngine.art = { mean: mean(cs) }; dEngine.rev = engine.rev; }
+  function iArt() { if (iEngine.rev === engine.rev) return;
+    const sample = canvas(64, 64), sx = sample.getContext('2d', { willReadFrequently: true }); sx.fillStyle = '#1b1b1d'; sx.fillRect(0, 0, 64, 64); sx.drawImage(engine.image, 0, 0, 64, 64); const data = sx.getImageData(0, 0, 64, 64).data; let avg = 0; for (let i = 0; i < data.length; i += 4) avg += rgbLab(data[i], data[i + 1], data[i + 2])[0]; iEngine.avg = avg / (data.length / 4); iEngine.soft = smooth(.62, .95, iEngine.avg);
+    const c = canvas(440, 240), cx = c.getContext('2d'); drawCover(cx, engine.image, 440, 240, .5);
+    const pad = 8, p = canvas(456, 256), px = p.getContext('2d'); px.drawImage(c, pad, pad); px.drawImage(c, 0, 0, 1, 240, 0, pad, pad, 240); px.drawImage(c, 439, 0, 1, 240, 448, pad, pad, 240); px.drawImage(p, 0, pad, 456, 1, 0, 0, 456, pad); px.drawImage(p, 0, 247, 456, 1, 0, 248, 456, pad);
+    const b = canvas(456, 256), bx = b.getContext('2d'); bx.filter = 'blur(2px)'; bx.drawImage(p, 0, 0); cx.clearRect(0, 0, 440, 240); cx.drawImage(b, pad, pad, 440, 240, 0, 0, 440, 240);
+    st().setProperty('--i-hero-art', `url("${c.toDataURL('image/png')}")`); iEngine.heroCanvas = c;
+    iEngine.aCanvas = engine.cover.aCanvas; iEngine.rev = engine.rev; }
+
+  /* Слои плашки. У прототипа A — ::after, D и коррекция — два span; у
+     нас всё в одном span, по порядку: A, D, коррекция (см. шапку). */
+  function слои(el, нав) {
+    if (нав === undefined) нав = el.matches(КНОПКА);
+    if (el.matches('.hero')) {
+      if (!el.querySelector(':scope > .i-hero-balance')) { const x = document.createElement('span'); x.className = 'i-hero-balance'; x.setAttribute('aria-hidden', 'true'); el.append(x); }
+      return;
+    }
+    if (el.querySelector(':scope > .i-layers')) return;
+    const x = document.createElement('span');
+    x.className = 'i-layers'; x.setAttribute('aria-hidden', 'true');
+    x.innerHTML = '<span class="i-a"></span><span class="i-d"></span>' + (нав ? '' : '<span class="i-dark"></span>');
+    el.append(x);
+  }
+  function iOverlay(el, r) { слои(el, r.nav); const border = parseFloat(getComputedStyle(el).borderLeftWidth) || 0; el.style.setProperty('--i-wall-x', `${-r.left - border}px`); el.style.setProperty('--i-wall-y', `${-r.top - border}px`); }
+
+  function cardPixels(o, f, art, soft, rects) { const index = (x, y) => (lim(Math.floor(y / f.vh * f.h), 0, f.h - 1) * f.w + lim(Math.floor(x / f.vw * f.w), 0, f.w - 1)) * 3; const sample = (x, y) => { const i = index(x, y); return [f.labs[i], f.labs[i + 1], f.labs[i + 2]]; }; const diag = [], textures = [], depth = o.depth * (1 - .28 * soft), family = lim(f.median - .075 * depth, .115, .32 + .045 * soft), darkBoost = .068 * (1 - soft), cardBias = .010 + .004 * o.mix + darkBoost, baseCardBias = .010 + .004 * o.mix + .018 * (1 - soft), lastDarkMix = .5 * (1 - smooth(.28, .32, f.median)), heroBiasBase = .010 + .006 * smooth(.0, .7, o.mix), heroBias = Math.max(heroBiasBase, cardBias * .78) + .010 * (1 - soft); for (const r of rects) { if (!r.width || !r.height) { textures.push(null); continue; } const hero = r.hero, nav = r.nav, w = hero ? 320 : 32, h = hero ? Math.max(28, Math.round(320 * r.height / r.width)) : 20, data = new Uint8ClampedArray(w * h * 4); const points = []; for (const x of [.12, .5, .88]) for (const y of [.12, .5, .88]) points.push(sample(r.left + x * r.width, r.top + y * r.height)); const local = mean(points), ls = points.map(p => p[0]), mid = quant(ls, .5), low = quant(ls, .15), localBias = hero ? heroBias : cardBias, L = lim(Math.min(family + .012 - localBias, mid - .050 * depth - localBias, low + .012 - localBias * .35), .070, .34 + .045 * soft - localBias * .2), baseL = lim(Math.min(family + .012 - baseCardBias, mid - .050 * depth - baseCardBias, low + .012 - baseCardBias * .35), .070, .34 + .045 * soft - baseCardBias * .2); let sum = 0, maxDiff = -1; const memo = new Map();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const fx = (x + .5) / w, fy = (y + .5) / h, sx = r.left + fx * r.width, sy = r.top + fy * r.height, idx = index(sx, sy), offset = (y * w + x) * 4, hit = memo.get(idx); if (hit) { data.set(hit.rgba, offset); sum += hit.actual; maxDiff = Math.max(maxDiff, hit.diff); continue; } const p = sample(sx, sy), localHue = mixLab(local, p, .58), influence = smooth(.012, .065, chroma(localHue)) * .30, q = mixLab(localHue, art.mean, influence), C = Math.min(.072, chroma(q) * .78), heroGap = .022 + .020 * (1 - soft) + cardBias * .28; let light = Math.min(L + (p[0] - mid) * .24, p[0] - (hero ? heroGap : .032 * depth + cardBias * .55)), hue = tone(q, light, C);
+      light = lim(light, .040, Math.max(.040, p[0] - (hero ? (heroGap - .004) : .030 * depth + cardBias * .45))); let rgb = labRGB(...tone(hue, light, chroma(hue))); if (!hero) { const oldLight = lim(Math.min(baseL + (p[0] - mid) * .24, p[0] - (.032 * depth + baseCardBias * .55)), .040, Math.max(.040, p[0] - (.030 * depth + baseCardBias * .45))); const oldRGB = labRGB(...tone(q, oldLight, C)); rgb = oldRGB.map((v, k) => lerp(v, rgb[k], lastDarkMix)); } const i = (y * w + x) * 4, alpha = hero ? .91 : nav ? .88 : .84; data.set([...rgb, Math.round(alpha * 255)], i); const bg = labRGB(...p), actual = rgbLab(...rgb.map((v, k) => lerp(bg[k], v, alpha)))[0]; sum += actual; maxDiff = Math.max(maxDiff, actual - p[0]); memo.set(idx, { rgba: data.slice(i, i + 4), actual, diff: actual - p[0] }); }
+    textures.push({ w, h, data }); diag.push({ hero, mid: +mid.toFixed(3), L: +(sum / (w * h)).toFixed(3), maxDiff: +maxDiff.toFixed(3) }); }
+    return { textures, diag, lastDarkMix }; }
+  function computePixels(task) { const wall = task.wall ? wallPixels(task.wall.edge, task.wall.center, task.wall.w, task.wall.h) : null; const f = wall ? { vw: task.wall.vw, vh: task.wall.vh, w: task.wall.w, h: task.wall.h, labs: wall.labs, median: wall.median } : task.field; return { wall, cards: cardPixels(task.o, f, task.art, task.soft, task.rects) }; }
+
+  // Воркер собирается из тех же функций — второй реализации нет.
+  let pixelWorker = null, workerFailed = false, workerSerial = 0; const workerPending = new Map();
+  function stopPixelWorker() { workerFailed = true; if (pixelWorker) pixelWorker.terminate(); pixelWorker = null; for (const q of workerPending.values()) q.reject(new Error('Worker unavailable')); workerPending.clear(); }
+  function submitPixels(task) { if (workerFailed || typeof Worker === 'undefined') return Promise.resolve(computePixels(task)); try { if (!pixelWorker) { const shared = [`const lim=${lim.toString()},lerp=${lerp.toString()},quant=${quant.toString()},linearRaw=${linearRaw.toString()},gamma=${gamma.toString()};`, `const linearTable=Float64Array.from({length:256},(_,i)=>linearRaw(i));const linear=${linear.toString()};`, rgbLab.toString(), labLinear.toString(), labRGB.toString(), `const chroma=${chroma.toString()},mixLab=${mixLab.toString()},mean=${mean.toString()},smooth=${smooth.toString()};`, tone.toString(), wallPixels.toString(), cardPixels.toString(), computePixels.toString(), `self.onmessage=e=>{try{const result=computePixels(e.data.task),transfer=[];if(result.wall)transfer.push(result.wall.data.buffer,result.wall.labs.buffer);for(const x of result.cards.textures)if(x)transfer.push(x.data.buffer);self.postMessage({id:e.data.id,result},transfer)}catch(err){self.postMessage({id:e.data.id,error:String(err)})}}`].join('\n'); const url = URL.createObjectURL(new Blob([shared], { type: 'application/javascript' })); pixelWorker = new Worker(url); URL.revokeObjectURL(url); pixelWorker.onmessage = e => { const q = workerPending.get(e.data.id); if (!q) return; workerPending.delete(e.data.id); if (e.data.error) q.reject(new Error(e.data.error)); else q.resolve(e.data.result); }; pixelWorker.onerror = stopPixelWorker; pixelWorker.onmessageerror = stopPixelWorker; } const id = ++workerSerial; return new Promise((resolve, reject) => { workerPending.set(id, { resolve, reject }); pixelWorker.postMessage({ id, task }); }).catch(() => { stopPixelWorker(); return computePixels(task); }); } catch (e) { stopPixelWorker(); return Promise.resolve(computePixels(task)); } }
+  // Один расчёт идёт, один ждёт; новый ожидающий вытесняет прежний.
+  let pixelBusy = false, pixelNext = null;
+  function runPixels(task) { return new Promise((resolve, reject) => { if (pixelNext) pixelNext.resolve(null); pixelNext = { task, resolve, reject }; pumpPixels(); }); }
+  function pumpPixels() { if (pixelBusy || !pixelNext) return; const job = pixelNext; pixelNext = null; pixelBusy = true; submitPixels(job.task).then(job.resolve, job.reject).finally(() => { pixelBusy = false; pumpPixels(); }); }
+
+  function applyCards(result, nodes, rects) { result.textures.forEach((texture, i) => { if (!texture) return; const el = nodes[i], r = rects[i], { w, h, data } = texture, c = canvas(w, h), ctx = c.getContext('2d'), im = ctx.createImageData(w, h); im.data.set(data); ctx.putImageData(im, 0, 0); el._iTexture = c; el.style.setProperty('--i-card', `url("${c.toDataURL('image/png')}")`); el.style.setProperty('--i-edge', '0'); if (!r.hero) iOverlay(el, r); else слои(el); }); iEngine.diag = result.diag; iEngine.lastDarkMix = result.lastDarkMix; }
+  function iExtraDark(nodes, rects) { const f = dEngine.field, dark = .035 * (1 - smooth(.30, .43, f.median)), light = .075 * smooth(.30, .46, f.median), delta = light - dark; nodes.forEach((el, i) => { const r = rects[i]; if (r.hero || r.nav || !r.width || !r.height) return; слои(el, false); el.style.setProperty('--i-extra-dark', Math.abs(delta).toFixed(5)); el.classList.toggle('i-dark-active', Math.abs(delta) > 1e-5); el.classList.toggle('i-light-active', delta > 0); }); iEngine.surfaceDelta = delta; }
+  // Грубая модель тех же декоративных слоёв — только для замера светлоты.
+  function iMeasure(el, o, heroOpacity) { const f = dEngine.field, r = el.getBoundingClientRect(), scale = .25, w = Math.max(1, Math.round(r.width * scale)), h = Math.max(1, Math.round(r.height * scale)), c = canvas(w, h), x = c.getContext('2d', { willReadFrequently: true }), hero = el.matches('.hero'), s = st(), cv = el._iTexture; if (!cv || !r.width || !r.height) return null;
+    const wall = (ctx, blur = 0) => { ctx.save(); if (blur) ctx.filter = `blur(${blur * scale}px)`; ctx.drawImage(f.canvas, -r.left * scale, -r.top * scale, f.vw * scale, f.vh * scale); ctx.restore(); };
+    const cover = (ctx, im, ww, hh, ox = 0, oy = 0) => { const k = Math.max(ww / im.width, hh / im.height); ctx.drawImage(im, ox + (ww - im.width * k) / 2, oy + (hh - im.height * k) / 2, im.width * k, im.height * k); };
+    wall(x); if (hero) { x.drawImage(cv, 0, 0, w, h); const art = canvas(w, h), ax = art.getContext('2d'); cover(ax, iEngine.heroCanvas, w, h); const g = ax.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); ax.fillStyle = g; ax.fillRect(0, 0, w, h); x.globalAlpha = heroOpacity; x.drawImage(art, 0, 0); x.globalAlpha = 1; }
+    else { if (o.mix > 0) { const pad = Math.ceil(55 * scale), outer = canvas(w + 2 * pad, h + 2 * pad), ox = outer.getContext('2d'); cover(ox, iEngine.aCanvas, outer.width, outer.height); ox.fillStyle = 'rgba(10,10,14,.16)'; ox.fillRect(0, 0, outer.width, outer.height); const n = (key, def) => parseFloat(s.getPropertyValue(key)) || def; const layer = canvas(outer.width, outer.height), lx = layer.getContext('2d'); lx.filter = `blur(${55 * scale}px) saturate(${n('--panelSat', .92)}) brightness(${n('--panelBright', 1.04)}) contrast(${n('--panelContrast', .94)})`; lx.drawImage(outer, 0, 0); x.fillStyle = `rgba(13,13,16,${n('--panelAdaptive', .5)})`; x.fillRect(0, 0, w, h); x.globalAlpha = lim(.65 * .74 * n('--auto', .65) * n('--colorBoost', 1)); x.drawImage(layer, pad, pad, w, h, 0, 0, w, h); x.globalAlpha = 1; }
+      const d = canvas(w, h), dx = d.getContext('2d'); wall(dx); dx.drawImage(cv, 0, 0, w, h); x.globalAlpha = 1 - o.mix; x.drawImage(d, 0, 0); x.globalAlpha = 1; const delta = iEngine.surfaceDelta || 0; x.globalAlpha = Math.abs(delta); if (delta > 0) wall(x); else { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); } x.globalAlpha = 1; }
+    const data = x.getImageData(0, 0, w, h).data, pts = []; for (let yy = 0; yy < 9; yy++) for (let xx = 0; xx < 9; xx++) { const fx = hero ? lerp(.06, .48, xx / 8) : lerp(.1, .9, xx / 8), fy = lerp(.12, .88, yy / 8), j = (Math.min(h - 1, Math.floor(fy * h)) * w + Math.min(w - 1, Math.floor(fx * w))) * 4; pts.push([data[j], data[j + 1], data[j + 2]]); } return pts; }
+  /* Соседи шапки трека — те же по смыслу, что у прототипа: .vote — своя
+     оценка, .facts — факты, первая .media — первая плашка вкладки
+     (разнос на «Разносе»). */
+  function соседи(обл) {
+    const видна = el => el && el.getClientRects().length > 0;
+    const первая = [...обл.querySelectorAll('#tTab .pan')].find(видна);
+    return [[обл.querySelector('.mine-pan'), .40], [обл.querySelector('#tFacts'), .35], [первая, .25]].filter(([el]) => видна(el));
+  }
+  function iBalanceHero(обл, o, opacity) { const el = обл.querySelector('.hero'); if (!el || !el.getClientRects().length) { iEngine.balance = null; return; } слои(el); el.style.setProperty('--i-balance-opacity', '0'); const pts = iMeasure(el, o, opacity); if (!pts) return; const medianL = (points, a = 0, c = 0) => quant(points.map(p => rgbLab(...p.map(v => lerp(v, c, a)))[0]), .5); const neighbors = соседи(обл).map(([node, w]) => { const p = iMeasure(node, o, opacity); return p ? { L: medianL(p), w } : null; }).filter(Boolean); if (!neighbors.length) { iEngine.balance = null; return; } const target = neighbors.reduce((v, n) => v + n.L * n.w, 0) / neighbors.reduce((v, n) => v + n.w, 0), current = medianL(pts), gap = target - current; const direction = gap > 0 ? 255 : 0, desired = current + Math.sign(gap) * Math.min(.055, Math.max(0, Math.abs(gap) - .009) * .85); let lo = 0, hi = gap > 0 ? .065 : .28; if (Math.abs(gap) <= .009) hi = 0; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2, L = medianL(pts, m, direction); if ((gap > 0 && L < desired) || (gap < 0 && L > desired)) lo = m; else hi = m; } const alpha = (lo + hi) / 2; el.style.setProperty('--i-balance-color', direction ? '#fff' : '#000'); el.style.setProperty('--i-balance-opacity', alpha.toFixed(5)); iEngine.balance = { current, target, after: medianL(pts, alpha, direction), alpha, direction }; }
+
+  let lastEntry = null, lastSignature = '', lastNodes = [];
+  const cardProps = ['--i-card', '--i-edge', '--i-wall-x', '--i-wall-y', '--i-extra-dark', '--i-balance-color', '--i-balance-opacity'];
+  function saveRender(nodes) { return { nodes: nodes.map(el => ({ props: cardProps.map(k => el.style.getPropertyValue(k)), texture: el._iTexture, dark: el.classList.contains('i-dark-active'), light: el.classList.contains('i-light-active') })), diag: iEngine.diag, balance: iEngine.balance, delta: iEngine.surfaceDelta }; }
+  function restoreRender(state, nodes) { nodes.forEach((el, i) => { const saved = state.nodes[i]; if (saved.props[0]) слои(el); cardProps.forEach((k, j) => { if (saved.props[j]) el.style.setProperty(k, saved.props[j]); else el.style.removeProperty(k); }); el._iTexture = saved.texture; el.classList.toggle('i-dark-active', saved.dark); el.classList.toggle('i-light-active', saved.light); }); iEngine.diag = state.diag; iEngine.balance = state.balance; iEngine.surfaceDelta = state.delta; }
+
+  let renderSerial = 0, pendingEntry = null, pendingSignature = '';
+  async function renderI() { const обл = область(); syncUI(обл); if (!engine.analysis || !обл) return; const o = окрасНастройки(обл), entry = engine.cover, key = [innerWidth, innerHeight, o.sat, o.blur].join('|'), nodes = узлы(обл), rects = nodes.map(el => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, hero: el.matches('.hero'), nav: el.matches(КНОПКА) }; }), layout = rects.map(r => [r.left, r.top, r.width, r.height, r.hero, r.nav].join(',')).join(';'), signature = [key, o.noise, o.depth, o.art, o.mix, обл.id, layout].join('|'); if (entry === pendingEntry && signature === pendingSignature) return; if (entry === lastEntry && signature === lastSignature && nodes.length === lastNodes.length && nodes.every((el, i) => el === lastNodes[i])) { renderSerial++; pendingEntry = null; pendingSignature = ''; perfStats.skip++; вернутьСлои(); engine.renderedRev = engine.rev; syncUI(обл); return; } const serial = ++renderSerial; pendingEntry = entry; pendingSignature = signature; const cached = lruGet(entry.renders, signature); let field = lruGet(entry.wall, key); if (entry.art) { dEngine.art = entry.art.d; iEngine.soft = entry.art.soft; iEngine.avg = entry.art.avg; iEngine.heroCanvas = entry.art.hero; iEngine.aCanvas = entry.aCanvas; dEngine.rev = iEngine.rev = engine.rev; } else { dArt(); iArt(); entry.art = { d: dEngine.art, soft: iEngine.soft, avg: iEngine.avg, hero: iEngine.heroCanvas, url: st().getPropertyValue('--i-hero-art') }; } let calculated = null; try { if (!field || !cached) { const prep = field ? null : prepareWall(o); const task = { o, art: entry.art.d, soft: entry.art.soft, rects, wall: prep, field: field ? { vw: field.vw, vh: field.vh, w: field.w, h: field.h, labs: field.labs, median: field.median } : null }; calculated = await runPixels(task); if (!calculated || serial !== renderSerial || engine.cover !== entry) return; if (prep) { field = finishWall(prep, calculated.wall); lruPut(entry.wall, key, field, 3); perfStats.wall++; } } if (serial !== renderSerial || engine.cover !== entry) return; dEngine.field = field; dEngine.art = entry.art.d; iEngine.soft = entry.art.soft; iEngine.avg = entry.art.avg; iEngine.heroCanvas = entry.art.hero; iEngine.aCanvas = entry.aCanvas; const s = st(); s.setProperty('--d-wall', `url("${field.url}")`); s.setProperty('--i-hero-art', entry.art.url); s.setProperty('--d-noise', o.noise); s.setProperty('--i-mix', o.mix); const auto = Number(s.getPropertyValue('--auto')) || .65, boost = Number(s.getPropertyValue('--colorBoost')) || 1; const heroMatch = .03 * (1 - smooth(.30, .43, field.median)), opacity = lim(.50 * .85 * auto * boost * o.art * 1.12 + .05 * (1 - iEngine.soft) + heroMatch, 0, .92); s.setProperty('--i-hero-opacity', opacity); if (cached) { restoreRender(cached, nodes); perfStats.restore++; } else { applyCards(calculated.cards, nodes, rects); iExtraDark(nodes, rects); iBalanceHero(обл, o, opacity); lruPut(entry.renders, signature, saveRender(nodes), 6); perfStats.cold++; perfStats.card++; } lastEntry = entry; lastSignature = signature; lastNodes = nodes; engine.renderedRev = engine.rev; engine.renderedSignature = signature; syncUI(обл); наблюдать(nodes); } finally { if (serial === renderSerial) { pendingEntry = null; pendingSignature = ''; } } }
+
+  /* palette-i — «I.8 в силе»: обложка разобрана, мы на странице трека
+     или рецензии и расчёт для этой обложки дошёл. Без неё работает
+     прежний CSS (№5 и №7 на сыром фрагменте): пока считается новая
+     обложка (у прототипа так же) и у обложки без CORS. */
+  function syncUI(обл = область()) {
+    document.body.classList.toggle('palette-i', !!engine.analysis && !!обл && engine.renderedRev === engine.rev);
+  }
+  function correctionClear() { if (pixelNext) { pixelNext.resolve(null); pixelNext = null; } renderSerial++; pendingEntry = null; pendingSignature = ''; engine.renderedRev = -1; engine.rev++; engine.image = null; engine.analysis = null; engine.cover = null; engine.url = ''; lastEntry = null; lastSignature = ''; lastNodes = []; syncUI(); }
+  function renderNew() { renderI().catch(e => console.warn('Palette:', e)); }
+  let frame = 0;
+  function requestRender() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; renderNew(); }); }
+
+  function обложка(url) {
+    const s = st();
+    ПЛАШКИ.адрес = url;
+    if (!url) { s.removeProperty('--slice'); correctionClear(); return; }
+    const set = v => Object.entries(v).forEach(([k, x]) => s.setProperty(k, x));
+    const ready = entry => { if (ПЛАШКИ.адрес !== url) return; engine.cover = entry; set(entry.vars); engine.image = entry.image; engine.analysis = true; engine.rev++; engine.url = url; dEngine.rev = -1; iEngine.rev = -1; syncUI(); renderNew(); };
+    const hit = lruGet(ПЛАШКИ.кэш, url);
+    if (hit) { ready(hit); return; }
+    set(Object.assign({ '--slice': 'url("' + url.replace(/"/g, '%22') + '")' }, ПЛАШКИ_ПОКА));
+    correctionClear();
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (ПЛАШКИ.адрес !== url) return;
+      const entry = { id: ++nextCoverId, image: img, wall: new Map(), renders: new Map() };
+      // холст «испорчен» (нет CORS) — остаёмся на прежнем CSS с сырой обложкой
+      try { const р = разборОбложки(img); entry.vars = р.vars; entry.aCanvas = р.срез; lruPut(ПЛАШКИ.кэш, url, entry, 8); ready(entry); }
+      catch (e) { correctionClear(); }
+    };
+    img.onerror = () => { if (ПЛАШКИ.адрес === url) correctionClear(); };
+    img.src = url;
+  }
+
+  /* Слежка. Прототип следил за неизменной разметкой; у нас плашки
+     переписываются через innerHTML (слои при этом пропадают), вкладки
+     меняют состав, комментарии догружаются. Слои возвращаем сразу, в
+     микрозадаче, — до кадра; пересчёт — в следующем кадре, и если
+     ничего не сдвинулось, он пропускается. */
+  function вернутьСлои() {
+    for (const el of lastNodes) {
+      if (!el.isConnected || !el.style.getPropertyValue('--i-card')) continue;
+      // пустую плашку не трогаем: у .pan:empty display:none
+      if (![...el.childNodes].some(n => !(n.classList && (n.classList.contains('i-layers') || n.classList.contains('i-hero-balance'))))) continue;
+      слои(el);
+    }
+  }
+  const размеры = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => requestRender()) : null;
+  const следим = new WeakSet();
+  function наблюдать(nodes) { if (размеры) for (const el of nodes) if (!следим.has(el)) { следим.add(el); размеры.observe(el); } }
+  const правки = new MutationObserver(() => { if (!engine.analysis) return; вернутьСлои(); requestRender(); });
+  const показ = new MutationObserver(() => { syncUI(); requestRender(); });
+  function старт() {
+    for (const id of ['tpage', 'rpage']) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      правки.observe(el, { childList: true, subtree: true });
+      показ.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    let resizeTimer; addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(requestRender, 100); });
+    let scrollTimer; addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(requestRender, 50); }, { passive: true });
+  }
+  старт();
+
+  return { обложка, requestRender, engine, iEngine, dEngine, perfStats, rgbLab, labRGB };
+})();
+
 function разборОбложки(img) {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const lum = (r, g, b) => .2126 * r + .7152 * g + .0722 * b;
@@ -15404,7 +15670,7 @@ function разборОбложки(img) {
   const contrastRelief = clamp((range - .55) * .06, 0, .05);
   const s = .35;   // «смягчение» прототипа, зафиксировано
   const f = x => x.toFixed(3);
-  return {
+  return { срез: o, vars: {
     '--slice': 'url("' + срез + '")',
     '--glow2': tone(второй, 67, .85).map(Math.round).join(' '),
     /* Не из прототипа, а добавлено: главный оттенок обложки, высветленный.
@@ -15420,7 +15686,7 @@ function разборОбложки(img) {
     '--panelSat': f(clamp(1 - s * (.22 + sat * .08), .68, 1)),
     '--panelBright': f(clamp(1 + s * (.08 + (avg < .40 ? .08 : 0)), 1, 1.17)),
     '--panelContrast': f(clamp(1 - s * (.16 + range * .08), .72, 1))
-  };
+  } };
 }
 
 /* ---------- обложка во весь экран ----------
