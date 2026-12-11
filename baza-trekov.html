@@ -1207,11 +1207,6 @@ a.vt-row:hover .vt-nick{color:var(--brand-hi)}
 .big-scale{display:flex;gap:6px;width:100%}
 .big-scale .seg{width:auto;flex:1;height:40px;border-color:rgba(255,255,255,.35)}
 .big-scale .seg:hover{border-color:#fff}
-/* Пустые квадратики — еле заметно цветом своей ступени, а по краям
-   подписи: без них не понять, где «гениально», а где «кринж». */
-.big-scale .seg{background:color-mix(in srgb,var(--tc,#000) 24%,rgba(0,0,0,.3))}
-.scale-ends{display:flex;justify-content:space-between;width:100%;margin-top:-6px;
-  font-size:11.5px;color:var(--faint);pointer-events:none}
 .mine-pan .rated-msg{position:static;margin-top:-4px;min-height:17px}
 .mine-pan.hit{animation:hit .7s ease-out}
 @media(prefers-reduced-motion:reduce){.mine-pan.hit{animation:none}}
@@ -1794,7 +1789,6 @@ html.rate-on{overflow:hidden}
    прямоугольниками: заказчик. */
 #oMine .big-scale{justify-content:center;gap:8px}
 #oMine .big-scale .seg{flex:none;width:40px;height:40px}
-#oMine .scale-ends{width:280px}
 /* Низ окна: оценка и «назад / пропустить» всегда на экране. Подложка —
    цвет затемнения, чтобы прокрученное под ней не просвечивало. */
 .o-dock{position:sticky;bottom:-48px;z-index:2;display:flex;flex-direction:column;gap:10px;
@@ -17896,7 +17890,6 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
       '<button type="button" class="mod" data-d="1" aria-label="Повысить оценку">+</button>' +
     '</div>' +
     '<div class="big-scale"></div>' +
-    '<div class="scale-ends" aria-hidden="true"><span></span><span></span></div>' +
     '<span class="rated-msg" aria-live="polite"></span>';
 
   const scale = обёртка.querySelector('.big-scale');
@@ -17905,13 +17898,9 @@ function шкалаОценки(r, box, { вид, сменилась } = {}) {
 
   // Шкала слева направо снизу вверх — как на карточке.
   const up = [...TIERS].reverse();
-  const концы = обёртка.querySelectorAll('.scale-ends span');
-  концы[0].textContent = up[0].key;
-  концы[1].textContent = up[up.length - 1].key;
   const segs = up.map(t => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'seg';
-    b.style.setProperty('--tc', TCOLOR[t.key]);
     b.innerHTML = '<i></i>';
     b.setAttribute('aria-label', 'Поставить «' + t.key + '»');
     b.addEventListener('mouseenter', () => примерить(t));
