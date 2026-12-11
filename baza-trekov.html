@@ -192,6 +192,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
 .opt.on .lb{color:var(--ink)}
 .opt.off .lb{color:var(--faint);text-decoration:line-through}
 .lb{display:flex;align-items:center;gap:8px;min-width:0}
+/* Длинное слово («оркестровое») на узком экране не налезает на число и
+   «только», а обрезается многоточием: число и кнопка не сжимаются. */
+.lt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .n{flex:none}
 .lb i{width:8px;height:8px;border-radius:50%;flex:none}
 .n{margin-left:auto;font-family:var(--m);font-size:10px;color:var(--faint);
   font-variant-numeric:tabular-nums}
@@ -1613,7 +1617,12 @@ a.re{text-decoration:none}
   .goto{padding:5px 10px;font-size:12px}
   /* Обложка на телефоне мелкая: без этого «перейти к треку» по центру
      задевала шкалу на пару пикселей. */
-  .rater{padding-top:7px;gap:5px}
+  .rater{padding:7px 6px 0;gap:5px}
+  /* Шкала на карточке — во всю ширину обложки: квадратики по 22 px с
+     полями по бокам были мельче пальца (заказчик, декабрь 2026). */
+  .rater .scale{width:100%;gap:3px}
+  .rater .seg{flex:1;width:auto;height:clamp(24px,7.5vw,30px);border-radius:6px}
+  .rater .mods{max-width:none}
   .g-tiers{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
@@ -3297,6 +3306,10 @@ button.zk-name:hover{color:var(--brand)}
   .opt-only{padding:9px 10px}
   .mine-pan .mod{width:46px;height:40px}
   .mod{min-width:40px;min-height:36px}
+  /* Без оценки «−» и «+» убраны совсем (ширина 0): min-width здесь
+     держал им по 40 px, и «оцени этот трек!» уезжало вправо. */
+  .mods.off .mod{min-width:0;min-height:0}
+  .rater .mod{min-height:30px}
   .mode-sw button,.zk-tab{min-height:36px}
 }
 </style>
@@ -13970,7 +13983,7 @@ function opt(body, label, state, count, color, поставить, id) {
     ? 'добавит ' + число(count) + ' ' + plural(count, 'трек', 'трека', 'треков') + ' к выдаче'
     : 'к выдаче ничего не добавит';
   row.innerHTML = '<span class="bx"></span><span class="lb">' +
-    (color ? '<i style="background:' + color + '"></i>' : '') + esc(label) + '</span>' +
+    (color ? '<i style="background:' + color + '"></i>' : '') + '<span class="lt">' + esc(label) + '</span></span>' +
     '<span class="n">' + (плюс ? '+' : '') + число(count) + '</span>';
   const сделать = s => {
     ОТБОР_КОГДА = Date.now();
