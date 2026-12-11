@@ -174,6 +174,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
   position:relative;transition:background .12s}
 /* Выбран — галочка, исключён — минус, и подпись зачёркнута: цвет тут
    тот же, что у нижней ступени шкалы, он в файле везде значит «нет». */
+/* Пустой квадратик — с обводкой: на главной он красится цветом поля
+   (--h-tail), а на телефоне рельс — плашка того же цвета, и квадратик
+   пропадал совсем. */
+.opt:not(.on):not(.off) .bx{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
 .opt.on .bx{background:var(--brand)}
 .opt.on .bx::after{content:'';position:absolute;left:5px;top:2px;width:3.5px;height:8px;
   border:solid #151517;border-width:0 2px 2px 0;transform:rotate(43deg)}
@@ -2043,12 +2047,16 @@ button.me-pill.out:hover{color:#fff;border-color:#5d5e62}
   .archive-stage{height:640px;width:min(760px,100%);transform:none;margin:0 auto}
 }
 @media(max-width:660px){
-  .archive-stage{height:460px;width:119%;max-width:none;margin-left:-5%;margin-right:-14%;transform:none}
-  .archive-stage .paper.one{width:193px;top:40px;left:16%}
-  .archive-stage .paper.two{width:202px;top:93px;left:42%}
-  .archive-stage .paper.three{width:135px;top:7px;left:64%}
-  .archive-stage .paper.four{width:135px;top:260px;left:19%}
-  .archive-stage .story-card{width:255px;right:10%;bottom:13px;padding:12px 14px 42px;min-height:110px}
+  /* Телефон: четыре обложки двумя рядами в ширину экрана, карточка «на
+     заметку» под ними, а не поверх. Раньше коллаж был шире экрана
+     (119%): обложки резались краем, наезжали друг на друга и на
+     карточку — заказчик назвал это «месивом». */
+  .archive-stage{height:calc(92vw + 195px);width:100%;max-width:none;margin:12px 0 0;transform:none}
+  .archive-stage .paper.one{width:44%;top:2vw;left:3%;transform:rotate(-7deg)}
+  .archive-stage .paper.three{width:38%;top:0;left:57%;transform:rotate(8deg)}
+  .archive-stage .paper.two{width:44%;top:43vw;left:51%;transform:rotate(5deg)}
+  .archive-stage .paper.four{width:38%;top:46vw;left:6%;transform:rotate(-5deg)}
+  .archive-stage .story-card{width:auto;left:5%;right:5%;bottom:0;padding:12px 14px 42px;min-height:110px}
   .archive-stage .paper .paper-tag{font-size:10px;line-height:1.25;left:11px;right:11px;bottom:10px}
   .archive-stage .paper .paper-tag b{font-size:11px;margin-bottom:5px}
   .archive-stage .paper .paper-tag span{font-size:9px;line-height:1.25}
@@ -2081,7 +2089,7 @@ button.me-pill.out:hover{color:#fff;border-color:#5d5e62}
    иначе рельс перестал бы липнуть. */
 @media(max-width:1560px){.page{overflow-x:clip}}
 @media(max-width:660px){
-  .archive-stage{width:119%;margin-left:-5%;margin-right:-14%}
+  .archive-stage{width:100%;margin-left:0;margin-right:0}
 }
 
 .archive-stage .paper .paper-tag{font-size:13px;line-height:1.45}
@@ -3242,27 +3250,35 @@ button.zk-name:hover{color:var(--brand)}
   .zk-two{grid-template-columns:1fr}
 }
 
-/* ---------- телефон: шапка, вкладки, пальцы (UX-тест, декабрь 2026) ----------
-   Шапка была в три ряда — колокольчик с аватаром одни на целой строке,
-   меню, поиск — и съедала пятую часть экрана (145–185 px из 844). Теперь
-   меню в первом ряду рядом с колокольчиком и аватаром, поиск во втором.
-   Меню шире экрана и листается вбок; край тает, пока есть что листать
-   (класс .end ставит JS), — иначе «заказочную» и FAQ не находили. При
-   прокрутке вниз первый ряд уезжает за край (html.tb-up), остаётся
-   поиск; вверх — возвращается. Высоту первого ряда считает JS (--tb-up). */
+/* ---------- телефон: шапка в одну строку, меню — бургером ----------
+   Сначала шапка была в три ряда, после UX-теста — в два (меню листалось
+   вбок, первый ряд уезжал при прокрутке). Заказчик попросил бургер:
+   «чтобы весь хэдер на мобилках в одну строчку умещался». Теперь в
+   строке ☰, поиск с лупой, колокольчик и аватар; пункты меню, а с ними
+   «добавить трек» и «случайный трек» (их значкам в строке нет места) —
+   в выпадающем списке под ☰, того же вида, что уведомления. */
+.burger,.nav-m{display:none}
 @media(max-width:760px){
-  .tb{transition:transform .22s ease}
-  html.tb-up .tb{transform:translateY(calc(-1 * var(--tb-up,0px)))}
-  .tb-in{gap:8px 10px;padding-top:6px;padding-bottom:9px}
-  .nav{order:0;flex:1 1 0;min-width:0;gap:16px;scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);
-    mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
-  .nav::-webkit-scrollbar{display:none}
-  .nav.end{-webkit-mask-image:none;mask-image:none}
-  .nav a{padding:10px 0}
-  .bell-wrap,.ava{order:1}
-  .np{order:2}
-  .tb-search{order:3}
+  .tb-in{flex-wrap:wrap;gap:6px 6px;padding:7px 10px;position:relative}
+  .burger{display:grid;order:0;color:var(--ink)}
+  .burger svg{width:22px;height:22px}
+  .tb-search{order:1;flex:1 1 0;min-width:0;gap:2px}
+  .bell-wrap{order:2}
+  .ava{order:3}
+  .np{order:4;flex-basis:100%}
+  #btnAdd,#btnLuck{display:none}
+  .nav{position:absolute;top:calc(100% - 2px);left:8px;z-index:61;flex-direction:column;gap:0;
+    width:min(250px,calc(100vw - 16px));margin:0;padding:6px;overflow:visible;
+    background:var(--pop-bg);border:1px solid var(--pop-line);border-radius:var(--pop-r);box-shadow:var(--pop-shadow)}
+  .tb:not(.menu-on) .nav{display:none}
+  .tb.menu-on{z-index:60}
+  .nav a,.nav-m{padding:11px 12px;border-radius:8px;font-size:15px;white-space:nowrap}
+  .nav a:hover,.nav-m:hover,.nav a:focus-visible,.nav-m:focus-visible{background:rgba(255,255,255,.06)}
+  .nav-m{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;
+    color:var(--ink);font:600 15px var(--b);text-align:left;cursor:pointer}
+  .nav-m svg{width:16px;height:16px;flex:none;color:var(--brand)}
+  .nav-m.first{margin-top:6px;position:relative}
+  .nav-m.first::before{content:'';position:absolute;left:8px;right:8px;top:-4px;border-top:1px solid var(--pop-line)}
   /* Вкладки трека липнут под шапкой: «Похожие» длиной в четыре экрана,
      и к «Инфо» иначе листали две тысячи пикселей назад. */
   #tTabs{position:sticky;top:var(--tb-vis,0px);z-index:6;background:rgba(18,18,20,.97);
@@ -3295,6 +3311,9 @@ button.zk-name:hover{color:var(--brand)}
 <header class="tb">
  <div class="tb-bg" aria-hidden="true"><i class="h-l"></i><i class="h-l"></i><b class="h-g"></b></div>
  <div class="tb-in">
+  <button class="tb-ic burger" id="burger" type="button" aria-label="Меню" aria-expanded="false" aria-controls="navMenu">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
   <div class="tb-search">
    <label class="vh" for="q">Поиск по треку, исполнителю и заказчику</label>
    <input id="q" type="search" placeholder="Исполнитель, трек, кто заказал…" autocomplete="off" aria-controls="qSuggest" aria-expanded="false">
@@ -3313,13 +3332,16 @@ button.zk-name:hover{color:var(--brand)}
   <!-- Запись эфира, которая играет, пока её плеера не видно. Рисует JS. -->
   <div class="np" id="np" hidden></div>
 
-  <nav class="nav">
+  <nav class="nav" id="navMenu">
    <a href="#" id="navHome" aria-current="page">главная</a>
    <a href="https://farymastats.info/" target="_blank" rel="noopener noreferrer">стрим</a>
    <a href="#base" id="navBase">база треков</a>
    <a href="#fun" id="navFun">прикольчики</a>
    <a href="#zakaz" id="navZakaz">заказочная</a>
    <a href="#" id="navFaq" aria-haspopup="dialog">FAQ</a>
+   <!-- Только на телефоне: значкам «+» и клевера в одной строке шапки нет места. -->
+   <button class="nav-m first" id="navAdd" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>добавить трек</button>
+   <button class="nav-m" id="navLuck" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.5c-.4-2.1-1.7-3.3-3.4-3.5C6.4 17.7 4.8 16.2 4.8 14.2c0-1.8 1.4-3.2 3.2-3.2.85 0 1.6.33 2.15.86-.63-.6-1.02-1.45-1.02-2.4 0-1.8 1.42-3.22 3.22-3.22s3.22 1.42 3.22 3.22c0 .95-.39 1.8-1.02 2.4a3.1 3.1 0 0 1 2.15-.86c1.8 0 3.2 1.4 3.2 3.2 0 2-1.6 3.5-3.8 3.8-1.7.2-3 1.4-3.4 3.5z"/></svg>случайный трек</button>
   </nav>
 
   <!-- Уведомления: ответы на свои комментарии и решения по заявкам.
@@ -15786,6 +15808,85 @@ function фон(url) {
      прототипа;
    * innerHTML плашек переписывается постоянно — слои возвращает
      MutationObserver, до кадра. */
+/* Фильтр холста там, где его нет (Safari на айфоне до 18-й версии).
+   Окрашивание главной и страницы трека размывает обложки через
+   ctx.filter = 'blur(…) saturate(…)'. Браузер без ctx.filter молча
+   рисует без размытия — на телефоне за плашками выходили резкие
+   обложки. Здесь filter запоминается сам, а drawImage рисует в
+   запасной холст, размывает его тремя проходами «ящиком» (почти
+   Гаусс) и красит по тем же формулам, что CSS. Включается, только
+   если браузер сам не размыл пробный пиксель: там, где ctx.filter
+   есть, всё идёт по-прежнему, до пикселя как в прототипе. */
+(function фильтрХолста() {
+  const P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (!P) return;
+  try {
+    const t = Object.assign(document.createElement('canvas'), { width: 9, height: 1 }), x = t.getContext('2d');
+    x.filter = 'blur(2px)'; x.fillStyle = '#fff'; x.fillRect(4, 0, 1, 1);
+    if (x.getImageData(2, 0, 1, 1).data[3] > 0) return;
+  } catch { return; }
+  const СОСТ = new WeakMap(), сост = c => { let s = СОСТ.get(c); if (!s) СОСТ.set(c, s = { f: 'none', ops: null, стек: [] }); return s; };
+  const разбор = str => {
+    const ops = [], re = /(blur|saturate|brightness|contrast)\(\s*([-\d.]+)\s*(px|%)?\s*\)/g; let m;
+    while ((m = re.exec(String(str)))) { let v = parseFloat(m[2]); if (m[3] === '%') v /= 100; if (isFinite(v)) ops.push([m[1], v]); }
+    return ops.filter(([k, v]) => k === 'blur' ? v > 0 : v !== 1);
+  };
+  Object.defineProperty(P, 'filter', { configurable: true,
+    get() { return сост(this).f; },
+    set(v) { const s = сост(this); s.f = String(v); const ops = разбор(v); s.ops = ops.length ? ops : null; } });
+  const save = P.save, restore = P.restore, draw = P.drawImage;
+  P.save = function () { const s = сост(this); s.стек.push([s.f, s.ops]); return save.call(this); };
+  P.restore = function () { const s = сост(this), v = s.стек.pop(); if (v) [s.f, s.ops] = v; return restore.call(this); };
+  // Ширины трёх «ящиков» для заданного σ (W3C, Kovesi).
+  const ящики = σ => { const n = 3, wi = Math.floor(Math.sqrt(12 * σ * σ / n + 1)), wl = wi % 2 ? wi : wi - 1, wu = wl + 2,
+    m = Math.round((12 * σ * σ - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4)); return [0, 1, 2].map(i => ((i < m ? wl : wu) - 1) / 2); };
+  const ящик = (src, dst, w, h, r, гор) => {   // src, dst — Float32 RGBA с премножением
+    const n = гор ? w : h, m = гор ? h : w, шаг = гор ? 4 : 4 * w, линия = гор ? 4 * w : 4, k = 1 / (2 * r + 1);
+    for (let j = 0; j < m; j++) {
+      const о = j * линия;
+      for (let c = 0; c < 4; c++) {
+        let s = 0;
+        for (let i = -r; i <= r; i++) if (i >= 0 && i < n) s += src[о + i * шаг + c];
+        for (let i = 0; i < n; i++) {
+          dst[о + i * шаг + c] = s * k;
+          const вх = i + r + 1, вых = i - r;
+          if (вх < n) s += src[о + вх * шаг + c];
+          if (вых >= 0) s -= src[о + вых * шаг + c];
+        }
+      }
+    }
+  };
+  const размыть = (a, w, h, σ) => { const b = new Float32Array(a.length); for (const r of ящики(σ)) { if (r < 1) continue; ящик(a, b, w, h, r, true); ящик(b, a, w, h, r, false); } };
+  const покрасить = (a, k, v) => {
+    if (k === 'saturate') {   // матрица CSS feColorMatrix saturate
+      const m = [.213 + .787 * v, .715 - .715 * v, .072 - .072 * v, .213 - .213 * v, .715 + .285 * v, .072 - .072 * v, .213 - .213 * v, .715 - .715 * v, .072 + .928 * v];
+      for (let i = 0; i < a.length; i += 4) { const r = a[i], g = a[i + 1], b = a[i + 2]; a[i] = m[0] * r + m[1] * g + m[2] * b; a[i + 1] = m[3] * r + m[4] * g + m[5] * b; a[i + 2] = m[6] * r + m[7] * g + m[8] * b; }
+    } else if (k === 'brightness') { for (let i = 0; i < a.length; i += 4) { a[i] *= v; a[i + 1] *= v; a[i + 2] *= v; } }
+    else if (k === 'contrast') { const o = 127.5 * (1 - v) / 255; for (let i = 0; i < a.length; i += 4) { const al = a[i + 3]; a[i] = a[i] * v + o * al * 255; a[i + 1] = a[i + 1] * v + o * al * 255; a[i + 2] = a[i + 2] * v + o * al * 255; } }
+    for (let i = 0; i < a.length; i += 4) { const al = a[i + 3]; for (let c = 0; c < 3; c++) a[i + c] = Math.min(al * 255, Math.max(0, a[i + c])); }
+  };
+  P.drawImage = function (...args) {
+    const s = СОСТ.get(this);
+    if (!s || !s.ops) return draw.apply(this, args);
+    // Большое размытие считается на уменьшенной копии: при σ в десятки
+    // пикселей мелочь всё равно уходит, а счёт на телефоне падает в разы.
+    const W = this.canvas.width, H = this.canvas.height, σмакс = Math.max(0, ...s.ops.map(([k, v]) => k === 'blur' ? v : 0)),
+      f = Math.max(1, σмакс / 8), pad = Math.ceil(3 * σмакс / f), w = Math.ceil(W / f) + 2 * pad, h = Math.ceil(H / f) + 2 * pad;
+    const t = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = t.getContext('2d', { willReadFrequently: true });
+    const m = this.getTransform(); x.setTransform(m.a / f, m.b / f, m.c / f, m.d / f, m.e / f + pad, m.f / f + pad);
+    x.imageSmoothingEnabled = this.imageSmoothingEnabled;
+    draw.apply(x, args);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const im = x.getImageData(0, 0, w, h), d = im.data, a = new Float32Array(d.length);
+    for (let i = 0; i < d.length; i += 4) { const al = d[i + 3] / 255; a[i] = d[i] * al; a[i + 1] = d[i + 1] * al; a[i + 2] = d[i + 2] * al; a[i + 3] = al; }
+    for (const [k, v] of s.ops) k === 'blur' ? размыть(a, w, h, v / f) : покрасить(a, k, v);
+    for (let i = 0; i < d.length; i += 4) { const al = a[i + 3]; d[i + 3] = al * 255; if (al > 0) { d[i] = a[i] / al; d[i + 1] = a[i + 1] / al; d[i + 2] = a[i + 2] / al; } }
+    x.putImageData(im, 0, 0);
+    save.call(this); this.setTransform(1, 0, 0, 1, 0, 0);
+    draw.call(this, t, pad, pad, W / f, H / f, 0, 0, W, H);
+    restore.call(this);
+  };
+})();
 const ПЛАШКИ = { адрес: '', кэш: new Map() };
 const ПЛАШКИ_ПОКА = { '--auto': '.65', '--colorBoost': '1', '--panelAdaptive': '.5', '--heroPanelAdaptive': '.5',
   '--panelSat': '.92', '--panelBright': '1.04', '--panelContrast': '.94', '--glow2': '40 30 50', '--tint': '170 170 182' };
@@ -24675,52 +24776,41 @@ $('skip').addEventListener('click', () => {
   цель.focus();
   цель.scrollIntoView({ block: 'nearest' });
 });
-let ШАПКА_ДЕРЖАТЬ = 0;   // до этого времени шапку не прячем и не показываем (своя прокрутка)
-/* Шапка на телефоне: при прокрутке вниз первый ряд (меню, колокольчик,
-   аватар) уезжает, остаётся поиск; вверх — возвращается. --tb-up —
-   сколько уезжает, --tb-vis — сколько шапки видно (по нему липнут
-   вкладки трека). Открыты подсказки, уведомления или фокус в поиске —
-   шапку не трогаем. */
+/* Шапка на телефоне — одна строка, меню под ☰. --tb-vis — высота
+   шапки (по ней липнут вкладки трека). */
 (() => {
-  const тел = matchMedia('(max-width:760px)');
-  const tb = document.querySelector('.tb'), nav = document.querySelector('.nav');
-  let былY = window.scrollY, вверх = 0, кадр = 0;
+  const tb = document.querySelector('.tb'), nav = document.querySelector('.nav'), бург = $('burger');
   const вкладки = () => {
     const t = $('tTabs');
     if (!t || $('tpage').hidden) return;
     const vis = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tb-vis')) || 0;
     t.classList.toggle('past', $('tTab').getBoundingClientRect().bottom < vis + t.offsetHeight + 40);
   };
-  const мерить = () => {
-    const поиск = tb.querySelector('.tb-search');
-    const up = тел.matches ? Math.max(0, поиск.offsetTop - 4) : 0;
-    document.documentElement.style.setProperty('--tb-up', up + 'px');
-    const скрыт = document.documentElement.classList.contains('tb-up');
-    document.documentElement.style.setProperty('--tb-vis', (tb.offsetHeight - (скрыт ? up : 0)) + 'px');
-    nav.classList.toggle('end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2);
-  };
-  const занята = () => !$('qSuggest').hidden || !$('bellPop').hidden || document.activeElement === $('q');
-  const поставить = v => {
-    if (document.documentElement.classList.contains('tb-up') === v) return;
-    document.documentElement.classList.toggle('tb-up', v);
-    мерить();
-  };
+  const мерить = () => document.documentElement.style.setProperty('--tb-vis', tb.offsetHeight + 'px');
+  let кадр = 0;
   window.addEventListener('scroll', () => {
     if (кадр) return;
-    кадр = requestAnimationFrame(() => {
-      кадр = 0;
-      const y = window.scrollY, d = y - былY; былY = y;
-      вкладки();
-      if (Date.now() < ШАПКА_ДЕРЖАТЬ) return;
-      if (!тел.matches || y < tb.offsetHeight || занята()) { вверх = 0; return поставить(false); }
-      if (d > 0) { вверх = 0; if (y > 160) поставить(true); }
-      else { вверх -= d; if (вверх > 24) поставить(false); }
-    });
+    кадр = requestAnimationFrame(() => { кадр = 0; вкладки(); });
   }, { passive: true });
-  nav.addEventListener('scroll', мерить, { passive: true });
-  window.addEventListener('resize', мерить);
-  тел.addEventListener('change', () => { поставить(false); мерить(); });
+  window.addEventListener('resize', () => { мерить(); if (innerWidth > 760) меню(false); });
+  new ResizeObserver(мерить).observe(tb);
   мерить();
+  const меню = v => {
+    tb.classList.toggle('menu-on', v);
+    бург.setAttribute('aria-expanded', String(v));
+    if (v) nav.querySelector('a,button').focus({ preventScroll: true });
+  };
+  бург.addEventListener('click', () => меню(!tb.classList.contains('menu-on')));
+  nav.addEventListener('click', e => { if (e.target.closest('a,button')) меню(false); });
+  document.addEventListener('pointerdown', e => {
+    if (tb.classList.contains('menu-on') && !e.target.closest('.nav,#burger')) меню(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && tb.classList.contains('menu-on')) { меню(false); бург.focus(); }
+  });
+  window.addEventListener('hashchange', () => меню(false));
+  $('navAdd').addEventListener('click', () => $('btnAdd').click());
+  $('navLuck').addEventListener('click', () => $('btnLuck').click());
 })();
 
 /* Вкладки трека липнут на телефоне: переключил их внизу длинной
@@ -24735,7 +24825,6 @@ $('tTabs').addEventListener('click', e => {
     if (y <= верх + 1) {
       // Место вкладок в потоке — над панелью #tTab.
       const до = $('tTab').getBoundingClientRect().top + window.scrollY - box.offsetHeight - верх;
-      ШАПКА_ДЕРЖАТЬ = Date.now() + 300;
       window.scrollTo(0, Math.max(0, до));
     }
   });
